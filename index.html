@@ -785,7 +785,7 @@ function vReceipts(host){
     rec=rec||{};
     var plates=[];S.receipts.forEach(function(r){[r.motherPlate,r.trailerPlate].forEach(function(p){if(p&&plates.indexOf(p)<0)plates.push(p)})});
     var body=fld('วันที่รับเข้า','date',{type:'date',value:rec.date||todayISO(),req:1})+fld('เวลา (24 ชม.) เช่น 13.15','time',{value:rec.id?String(rec.time||'').replace(':','.'):nowTime(),ph:'13.15'})+
-      fld('เอกสารขนส่ง','docNo',{value:rec.docNo,full:1})+
+      fld('เอกสารขนส่ง','docNo',{value:rec.docNo,full:1,req:1})+
       fld('ทะเบียนหัว','motherPlate',{value:rec.motherPlate,req:1,list:'plates'})+fld('ทะเบียนหาง','trailerPlate',{value:rec.trailerPlate,list:'plates'})+
       '<datalist id="plates">'+plates.map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist>'+
       productRadio(rec.product||'cement',rec.productName)+
@@ -799,6 +799,7 @@ function vReceipts(host){
       onSubmit:function(f){
         var e=f.elements;
         if(!e.date.value)return 'เลือกวันที่รับเข้า';
+        if(!e.docNo.value.trim())return 'กรอกเลขที่เอกสารขนส่งก่อนบันทึก';
         if(!e.motherPlate.value.trim())return 'กรอกทะเบียนหัว';
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
@@ -876,7 +877,7 @@ function vDispatch(host){
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:!isC?rec.weight:'',req:1})+
         fld('ค่าขนส่งเหมา (บาท/เที่ยว)','freight',{type:'number',step:'0.01',min:0,value:!isC?rec.freight:''})+'<span class="hint full" id="ohint"></span></div>'+
       selFld('ต้นทาง-ปลายทาง','route',routeOpts,{full:1,req:1})+(S.routes.some(isAct)?'':'<span class="hint full">ยังไม่มีต้นทาง-ปลายทางที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าต้นทาง-ปลายทาง</span>')+
-      fld('เอกสารขนส่ง','transportDoc',{value:rec.transportDoc})+fld('เอกสารใบจ่าย','dispatchDoc',{value:rec.dispatchDoc})+
+      fld('เอกสารขนส่ง','transportDoc',{value:rec.transportDoc,req:1})+fld('เอกสารใบจ่าย','dispatchDoc',{value:rec.dispatchDoc})+
       '<div class="contents" data-for="cement">'+selFld('ในนามลูกค้า (เฉพาะปูนซีเมนต์)','customer',custOpts(rec.customer),{full:1,req:1})+(S.customers.some(isAct)?'':'<span class="hint full">ยังไม่มีรายชื่อลูกค้าที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าในนามลูกค้า</span>')+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
       '<p class="hint full">'+(rec.id?'บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt):'ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ')+'</p>';
@@ -893,6 +894,7 @@ function vDispatch(host){
         var e=f.elements;var t=byId(S.trucks,e.truck.value);
         if(!t)return {focus:'f_truck'};
         if(!e.date.value)return 'เลือกวันที่จ่ายสินค้า';
+        if(!e.transportDoc.value.trim())return 'กรอกเลขที่เอกสารขนส่งก่อนบันทึก';
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var route=e.route.value;if(S.routes.some(isAct)&&!route)return {focus:'f_route'};
         var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
@@ -2112,13 +2114,13 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
     function fill(){
       var k=norm(q.value);items=[];var h='';
       Array.prototype.forEach.call(sel.options,function(o,i){
-        if(o.disabled&&o.value==='')return;
+        if(o.value==='')return;
         if(k&&norm(o.text).indexOf(k)<0)return;
         items.push(i);
-        h+='<div class="sx-o'+(i===sel.selectedIndex?' sel':'')+(o.value===''?' ph':'')+'" role="option" data-i="'+i+'" aria-selected="'+(i===sel.selectedIndex)+'">'+String(o.text).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
+        h+='<div class="sx-o'+(i===sel.selectedIndex?' sel':'')+''+'" role="option" data-i="'+i+'" aria-selected="'+(i===sel.selectedIndex)+'">'+String(o.text).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
       });
       list.innerHTML=h||'<div class="sx-e">ไม่พบรายการที่ตรงกับคำค้น</div>';
-      cnt.textContent=k?('พบ '+items.length+' จาก '+(sel.options.length)+' รายการ'):('ทั้งหมด '+sel.options.length+' รายการ');
+      var nb=Array.prototype.filter.call(sel.options,function(o){return o.value!==''}).length;cnt.textContent=k?('พบ '+items.length+' จาก '+nb+' รายการ'):('ทั้งหมด '+nb+' รายการ');
       var s=items.indexOf(sel.selectedIndex);act=k?(items.length?0:-1):(s>=0?s:0);mark(true);
     }
     function mark(scroll){
