@@ -316,7 +316,7 @@ function itemsText(r){return legacyItems(r).map(function(x){return x.weight>0?x.
 function prodCell(r){var t=itemsText(r);return '<span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+(t?'<span class="sub psub">'+esc(t)+'</span>':'')}
 function truckCell(r){return esc(r.plate||'–')+'<span class="sub">'+esc(r.driver||'')+'</span>'}
 /* document return status of a dispatch */
-var MAX_OUT=10;
+var MAX_OUT=10,RCV_MIN=30,RCV_MAX=35;
 function isRet(r){return !!(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate)}
 function retWhen(r){return r.docReturnedAt?fmtTs(r.docReturnedAt):r.docReceivedAt?fmtTs(r.docReceivedAt):fmtDate(r.docReceivedDate)}
 function retBy(r){return r.docReturnedBy||r.docReceivedBy||'–'}
@@ -651,7 +651,7 @@ function itemsEditor(items,fallbackW){
   var cur={};(items||[]).forEach(function(x){cur[x.name]=x.weight});
   var names=S.cementTypes.filter(function(t){return isAct(t)||cur[t.name]!=null}).map(function(t){return t.name}).sort(function(a,b){return a.localeCompare(b,'th')});
   Object.keys(cur).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
-  if(!names.length)return '<label class="f full"><span>น้ำหนักปูนรวม (ตัน) *</span><input name="cweight" id="f_cweight" type="number" step="0.01" min="0" value="'+esc(fallbackW!=null?fallbackW:'')+'" autocomplete="off"></label><span class="hint full">ยังไม่มีประเภทปูน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าประเภทสินค้า จึงจะระบุตันแยกตามประเภทได้</span>';
+  if(!names.length)return '<div class="f full"><span>ประเภทปูนและจำนวนตัน *</span><p class="err" style="padding:0;margin:0">ยังไม่มีประเภทปูนซีเมนต์ในระบบ ผู้ดูแลระบบต้องเพิ่มที่ ตั้งค่า &gt; ตั้งค่าประเภทสินค้า ก่อน จึงจะบันทึกปูนซีเมนต์ได้</p></div>';
   return '<div class="f full" id="items"><span>ประเภทปูนและจำนวนตัน * (เลือกได้มากกว่าหนึ่งประเภท)</span>'+names.map(function(n){
     var on=cur.hasOwnProperty(n);
     return '<div class="itemrow"><label><input type="checkbox" value="'+esc(n)+'"'+(on?' checked':'')+'> '+esc(n)+'</label><input class="tons" type="number" step="0.01" min="0" placeholder="0" aria-label="ตัน '+esc(n)+'" value="'+(on&&cur[n]>0?esc(cur[n]):'')+'"'+(on?'':' disabled')+'><span class="muted">ตัน</span></div>'}).join('')+
@@ -677,7 +677,7 @@ function readItems(f){var items=[],err=null,total=0;
 /* weight fields for the chosen product: returns {items,types,weight} or an error string */
 function readWeight(f,prod){var e=f.elements;
   if(prod==='cement'){
-    if(!$('#items',f)){var w=parseFloat(e.cweight.value);if(!(w>0))return 'กรอกน้ำหนักปูนเป็นตัน';return {items:[],types:[],weight:w}}
+    if(!$('#items',f))return 'ยังไม่มีประเภทปูนซีเมนต์ ให้ผู้ดูแลระบบเพิ่มที่ ตั้งค่า > ตั้งค่าประเภทสินค้า ก่อนบันทึก';
     var r=readItems(f);if(r.err)return r.err;if(!r.items.length)return 'เลือกประเภทปูนและกรอกจำนวนตันอย่างน้อยหนึ่งประเภท';
     return {items:r.items,types:r.items.map(function(x){return x.name}),weight:r.total}}
   var w2=parseFloat(e.oweight.value);if(!(w2>0))return 'กรอกน้ำหนักต่อเที่ยวเป็นตัน';
@@ -803,6 +803,8 @@ function vReceipts(host){
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
         if(prod==='cement'&&!e.source.value)return {focus:'f_source'};
+        if(prod==='cement'){var tw=wt.weight,wm=tw>RCV_MAX?'มากกว่า '+RCV_MAX+' ตัน':tw<RCV_MIN?'น้อยกว่า '+RCV_MIN+' ตัน':'';
+          if(wm&&f.dataset.warned!==String(tw)){f.dataset.warned=String(tw);return 'แจ้งเตือน: น้ำหนักปูนรวมเที่ยวนี้ '+nf(tw)+' ตัน '+wm+' (ปกติ '+RCV_MIN+'-'+RCV_MAX+' ตัน) ตรวจสอบอีกครั้ง ถ้าถูกต้องกด “บันทึก” อีกครั้งเพื่อยืนยัน'}}
         var o=Object.assign({date:e.date.value,time:tm,docNo:e.docNo.value.trim(),motherPlate:e.motherPlate.value.trim(),trailerPlate:e.trailerPlate.value.trim(),product:prod,productName:pOf(prod,rec.productName).name,source:prod==='cement'?e.source.value:'',remark:e.remark.value.trim()},wt);
         return rec.id?db.doc('receipts/'+rec.id).update(o):db.collection('receipts').add(Object.assign(o,stamp()));
       }});
