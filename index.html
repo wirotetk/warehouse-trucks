@@ -283,7 +283,10 @@ var ACCESS={
   fon:['stats','approve','reports/receipts','reports/dispatch','reports/pay','reports/stock','reports/stockmove']};
 function can(v){if(!user)return false;if(user.role==='admin')return true;var a=ACCESS[user.role];return !!a&&a.indexOf(v)>=0}
 
-var DEFAULT_SOURCE='โรงงานแก่งคอย';
+var DEFAULT_SOURCE='โรงงานสระบุรี';
+/* document numbers compare ignoring spaces and case */
+function docKey(v){return String(v==null?'':v).replace(/\s+/g,'').toLowerCase()}
+function docTaken(list,field,val,selfId){var k=docKey(val);if(!k)return false;return list.some(function(r){return r.id!==selfId&&docKey(r[field])===k})}
 function isAct(x){return !x||x.active!==false}
 function actNames(list,cur){return list.filter(function(x){return isAct(x)||x.name===cur})}
 function sourceNames(){var l=S.sources.filter(isAct).slice().sort(function(a,b){return ((+a.seq||0)-(+b.seq||0))||a.name.localeCompare(b.name,'th')}).map(function(x){return x.name}).filter(function(n){return n!==DEFAULT_SOURCE});return [DEFAULT_SOURCE].concat(l)}
@@ -626,7 +629,7 @@ function openModal(title,body,o){
     e.preventDefault();var er=$('.err',m);er.hidden=true;var btn=$('button[type=submit]',m);btn.disabled=true;
     Promise.resolve(o.onSubmit?o.onSubmit(form):null).then(function(r){
       if(typeof r==='string'){er.textContent=r;er.hidden=false;btn.disabled=false}
-      else if(r&&typeof r.focus==='string'){btn.disabled=false;var el=document.getElementById(r.focus);
+      else if(r&&typeof r.focus==='string'){btn.disabled=false;if(r.msg){er.textContent=r.msg;er.hidden=false}var el=document.getElementById(r.focus);
         if(el){el.classList.add('bad');el.focus();var clr=function(){el.classList.remove('bad');el.removeEventListener('change',clr);el.removeEventListener('input',clr)};el.addEventListener('change',clr);el.addEventListener('input',clr)}}
       else closeModal();
     }).catch(function(){er.textContent='บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตและสิทธิ์ของผู้ใช้ แล้วลองอีกครั้ง';er.hidden=false;btn.disabled=false});
@@ -783,11 +786,9 @@ function vReceipts(host){
   }
   function form(rec){
     rec=rec||{};
-    var plates=[];S.receipts.forEach(function(r){[r.motherPlate,r.trailerPlate].forEach(function(p){if(p&&plates.indexOf(p)<0)plates.push(p)})});
     var body=fld('วันที่รับเข้า','date',{type:'date',value:rec.date||todayISO(),req:1})+fld('เวลา (24 ชม.) เช่น 13.15','time',{value:rec.id?String(rec.time||'').replace(':','.'):nowTime(),ph:'13.15'})+
       fld('เอกสารขนส่ง','docNo',{value:rec.docNo,full:1,req:1})+
-      fld('ทะเบียนหัว','motherPlate',{value:rec.motherPlate,req:1,list:'plates'})+fld('ทะเบียนหาง','trailerPlate',{value:rec.trailerPlate,list:'plates'})+
-      '<datalist id="plates">'+plates.map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist>'+
+      fld('ทะเบียนหัว','motherPlate',{value:rec.motherPlate,req:1})+fld('ทะเบียนหาง','trailerPlate',{value:rec.trailerPlate})+
       productRadio(rec.product||'cement',rec.productName)+
       '<div class="contents" data-for="cement">'+itemsEditor(legacyItems(rec),rec.weight)+'</div>'+
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:rec.product&&rec.product!=='cement'?rec.weight:'',req:1})+'<span class="hint full" id="ohint"></span></div>'+
@@ -800,6 +801,7 @@ function vReceipts(host){
         var e=f.elements;
         if(!e.date.value)return 'เลือกวันที่รับเข้า';
         if(!e.docNo.value.trim())return 'กรอกเลขที่เอกสารขนส่งก่อนบันทึก';
+        if(docTaken(S.receipts,'docNo',e.docNo.value,rec.id))return 'เลขที่เอกสารขนส่ง “'+e.docNo.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
         if(!e.motherPlate.value.trim())return 'กรอกทะเบียนหัว';
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
@@ -872,12 +874,12 @@ function vDispatch(host){
       selFld('รถร่วม (ทะเบียน · คนขับ)','truck','<option value="">เลือกรถร่วม</option>'+tr.map(function(t){return '<option value="'+t.id+'"'+(t.id===rec.truckId?' selected':'')+'>'+esc(t.plate)+' · '+esc(t.driver||'')+'</option>'}).join(''),{req:1,full:1})+
       productRadio(rec.product||'cement',rec.productName)+'<span class="hint full">รถร่วม 1 คัน บรรทุกรวมไม่เกิน '+MAX_OUT+' ตัน ต่อรายการ</span>'+
       '<div class="contents" data-for="cement">'+itemsEditor(legacyItems(rec),rec.weight!=null?rec.weight:cfg().cementWeight)+
-        fld('อัตราค่าขนส่ง (บาท/ตัน)','rate',{type:'number',step:'0.01',min:0,value:rateInit})+
-        fld('ค่าขนส่งเที่ยวนี้ (บาท/เที่ยว)','cfreight',{type:'number',step:'0.01',min:0,value:isC&&rec.freight!=null?rec.freight:''})+'<span class="hint full" id="fhint"></span></div>'+
+        fld('อัตราค่าขนส่ง (บาท/ตัน)','rate',{type:'number',step:'0.01',min:0,value:rateInit,req:1})+
+        fld('ค่าขนส่งเที่ยวนี้ (บาท/เที่ยว)','cfreight',{type:'number',step:'0.01',min:0,value:isC&&rec.freight!=null?rec.freight:'',req:1})+'<span class="hint full" id="fhint"></span></div>'+
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:!isC?rec.weight:'',req:1})+
-        fld('ค่าขนส่งเหมา (บาท/เที่ยว)','freight',{type:'number',step:'0.01',min:0,value:!isC?rec.freight:''})+'<span class="hint full" id="ohint"></span></div>'+
+        fld('ค่าขนส่งเหมา (บาท/เที่ยว)','freight',{type:'number',step:'0.01',min:0,value:!isC?rec.freight:'',req:1})+'<span class="hint full" id="ohint"></span></div>'+
       selFld('ต้นทาง-ปลายทาง','route',routeOpts,{full:1,req:1})+(S.routes.some(isAct)?'':'<span class="hint full">ยังไม่มีต้นทาง-ปลายทางที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าต้นทาง-ปลายทาง</span>')+
-      fld('เอกสารขนส่ง','transportDoc',{value:rec.transportDoc,req:1})+fld('เอกสารใบจ่าย','dispatchDoc',{value:rec.dispatchDoc})+
+      fld('เอกสารขนส่ง','transportDoc',{value:rec.transportDoc,req:1})+fld('เอกสารใบจ่าย','dispatchDoc',{value:rec.dispatchDoc,req:1})+
       '<div class="contents" data-for="cement">'+selFld('ในนามลูกค้า (เฉพาะปูนซีเมนต์)','customer',custOpts(rec.customer),{full:1,req:1})+(S.customers.some(isAct)?'':'<span class="hint full">ยังไม่มีรายชื่อลูกค้าที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าในนามลูกค้า</span>')+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
       '<p class="hint full">'+(rec.id?'บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt):'ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ')+'</p>';
@@ -895,17 +897,22 @@ function vDispatch(host){
         if(!t)return {focus:'f_truck'};
         if(!e.date.value)return 'เลือกวันที่จ่ายสินค้า';
         if(!e.transportDoc.value.trim())return 'กรอกเลขที่เอกสารขนส่งก่อนบันทึก';
+        if(!e.dispatchDoc.value.trim())return 'กรอกเลขที่เอกสารใบจ่ายก่อนบันทึก';
+        if(docTaken(S.dispatches,'transportDoc',e.transportDoc.value,rec.id))return 'เลขที่เอกสารขนส่ง “'+e.transportDoc.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
+        if(docTaken(S.dispatches,'dispatchDoc',e.dispatchDoc.value,rec.id))return 'เลขที่เอกสารใบจ่าย “'+e.dispatchDoc.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var route=e.route.value;if(S.routes.some(isAct)&&!route)return {focus:'f_route'};
         var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
         if(wt.weight>MAX_OUT+0.0001)return 'น้ำหนักรวมต่อเที่ยวต้องไม่เกิน '+MAX_OUT+' ตัน (รถร่วม 1 คัน) ตอนนี้ '+nf(wt.weight)+' ตัน';
         var rate=null,freight=null,customer='';
         if(prod==='cement'){
-          if(e.rate.value!==''){rate=parseFloat(e.rate.value);if(!(rate>=0))return 'อัตราค่าขนส่งต้องเป็นตัวเลข'}
-          if(e.cfreight.value!==''){freight=parseFloat(e.cfreight.value);if(!(freight>=0))return 'ค่าขนส่งต้องเป็นตัวเลข'}
-          else if(rate!==null)freight=Math.round(wt.weight*rate*100)/100;
+          if(e.rate.value==='')return {focus:'f_rate',msg:'กรอกอัตราค่าขนส่ง (บาท/ตัน) ก่อนบันทึก'};
+          rate=parseFloat(e.rate.value);if(!(rate>0))return 'อัตราค่าขนส่งต้องมากกว่า 0';
+          if(e.cfreight.value!==''){freight=parseFloat(e.cfreight.value);if(!(freight>0))return 'ค่าขนส่งต้องมากกว่า 0'}
+          else freight=Math.round(wt.weight*rate*100)/100;
+          if(!(freight>0))return {focus:'f_cfreight',msg:'กรอกค่าขนส่งเที่ยวนี้ก่อนบันทึก'};
           customer=e.customer.value;if(S.customers.some(isAct)&&!customer)return {focus:'f_customer'};
-        }else if(e.freight.value!==''){freight=parseFloat(e.freight.value);if(!(freight>=0))return 'ค่าขนส่งต้องเป็นตัวเลข'}
+        }else{if(e.freight.value==='')return {focus:'f_freight',msg:'กรอกค่าขนส่งเหมา (บาท/เที่ยว) ก่อนบันทึก'};freight=parseFloat(e.freight.value);if(!(freight>0))return 'ค่าขนส่งต้องมากกว่า 0'}
         var o=Object.assign({date:e.date.value,time:tm,truckId:t.id,plate:t.plate,driver:t.driver||'',product:prod,productName:pOf(prod,rec.productName).name,trips:1,route:route,rate:rate,freight:freight,customer:customer,
           transportDoc:e.transportDoc.value.trim(),dispatchDoc:e.dispatchDoc.value.trim(),remark:e.remark.value.trim()},wt);
         return rec.id?db.doc('dispatches/'+rec.id).update(o):db.collection('dispatches').add(Object.assign(o,stamp()));
@@ -969,8 +976,9 @@ function vTask(host){
     var inp=$('.csin[data-id="'+id+'"]');var v=inp?inp.value.trim():'';
     if(!v){if(inp){inp.classList.add('bad');inp.focus()}return}
     var r=byId(S.dispatches,id);if(!r||r.csDoc)return;
-    if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…'}
     var msg=$('#tmsg');
+    if(docTaken(S.dispatches,'csDoc',v,id)){if(inp){inp.classList.add('bad');inp.focus()}if(msg)msg.textContent='เลข CS “'+v+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';return}
+    if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…'}
     db.doc('dispatches/'+id).update({csDoc:v,csDate:todayISO(),csTime:normTime(nowTime()),csById:user.id,csByName:user.name,csAt:new Date().toISOString()})
       .then(function(){if(inp&&document.activeElement===inp)inp.blur();if(msg)msg.textContent='บันทึกเลข CS '+v+' ให้รถ '+r.plate+' วันที่ '+fmtDate(r.date)+' แล้ว (ผู้บันทึก '+user.name+')'})
       .catch(function(){if(btn){btn.disabled=false;btn.textContent='บันทึก'}failModal()});
@@ -1028,6 +1036,7 @@ function vApprove(host){
     var inp=$('.invin[data-id="'+id+'"]');var v=inp?inp.value.trim():'';
     if(!v){if(inp){inp.classList.add('bad');inp.focus()}return}
     var r=byId(S.dispatches,id);if(!r||!P.approve(user))return;
+    if(docTaken(S.dispatches,'invoiceNo',v,id)){if(inp){inp.classList.add('bad');inp.focus()}var m0=$('#amsg');if(m0)m0.textContent='เลข Invoice “'+v+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';return}
     if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…'}
     db.doc('dispatches/'+id).update({invoiceNo:v,invoiceById:user.id,invoiceByName:user.name,invoiceAt:new Date().toISOString()})
       .then(function(){delete invEdit[id];var m=$('#amsg');if(m)m.textContent='บันทึกเลข Invoice '+v+' ให้รถ '+r.plate+' วันที่ '+fmtDate(r.date)+' แล้ว';update()})
@@ -1227,6 +1236,14 @@ function impRow(kind,c,line){
     rec.key=['D',rec.date,rec.time,rec.truckId,rec.transportDoc,rec.dispatchDoc,rec.weight].join('|');
   }
   return {line:line,ok:!errs.length,errs:errs,warns:warns,rec:rec,kind:kind}}
+/* document numbers must be unique: a row whose document number is already in the system, or earlier in the file, is skipped */
+function impDocDup(kind,rec,seen,line){
+  var fields=kind==='receipts'?[['docNo','เอกสารขนส่ง',S.receipts]]:[['transportDoc','เอกสารขนส่ง',S.dispatches],['dispatchDoc','เอกสารใบจ่าย',S.dispatches]];
+  for(var i=0;i<fields.length;i++){var f=fields[i],k=docKey(rec[f[0]]);if(!k)continue;
+    if(docTaken(f[2],f[0],rec[f[0]],null))return 'เลขที่'+f[1]+' “'+rec[f[0]]+'” มีในระบบแล้ว';
+    var sk=f[0]+'|'+k;if(seen[sk])return 'เลขที่'+f[1]+' “'+rec[f[0]]+'” ซ้ำกับแถว '+seen[sk]+' ในไฟล์'}
+  fields.forEach(function(f){var k=docKey(rec[f[0]]);if(k)seen[f[0]+'|'+k]=line});
+  return ''}
 function impTable(kind,rows){
   var isR=kind==='receipts';
   var h='<tr><th>แถว</th><th>สถานะ</th><th>วันที่</th><th>'+(isR?'ทะเบียนหัว':'รถร่วม')+'</th><th>สินค้า</th><th class="num">ตัน</th>'+(isR?'<th>เอกสารขนส่ง</th>':'<th class="num">ค่าขนส่ง</th>')+'</tr>';
@@ -1279,7 +1296,7 @@ function importDialog(kind){
         if(hi<0){var miss=Object.keys(IMP_REQ[kind]).map(function(k){return IMP_REQ[kind][k]});return showErr('ไม่พบหัวคอลัมน์ที่ต้องมี ('+miss.join(', ')+') ในแถวแรกๆ ของไฟล์ ใช้แม่แบบจากปุ่มด้านบน')}
         /* receipts: transport doc column is "docNo"; dispatches: "tdoc" — both come from the same header */
         if(kind==='receipts'){map.docNo=map.docNo!=null?map.docNo:map.tdoc}else{map.tdoc=map.tdoc!=null?map.tdoc:map.docNo}
-        var rows=[];var seenKeys={};
+        var rows=[];var seenKeys={};var seenDocs={};
         var existing={};(kind==='receipts'?S.receipts:S.dispatches).forEach(function(r){
           var k=kind==='receipts'?['R',r.date,r.time||'',r.docNo||'',impKey(r.motherPlate),W(r,'in')||0].join('|'):['D',r.date,r.time||'',r.truckId,r.transportDoc||'',r.dispatchDoc||'',W(r,'out')||0].join('|');existing[k]=1});
         for(i=hi+1;i<grid.length;i++){
@@ -1288,7 +1305,8 @@ function importDialog(kind){
           var c={};Object.keys(map).forEach(function(fk){c[fk]=g[map[fk]]});
           c.dateRaw=c.date;c.timeRaw=c.time;c.weightRaw=c.weight;c.rateRaw=c.rate;c.freightRaw=c.freight;
           var r=impRow(kind,c,i+1);
-          if(r.ok){if(existing[r.rec.key])r.dup='มีรายการเดียวกันในระบบแล้ว';else if(seenKeys[r.rec.key])r.dup='ซ้ำกับแถว '+seenKeys[r.rec.key]+' ในไฟล์';else seenKeys[r.rec.key]=r.line}
+          if(r.ok){var dk=impDocDup(kind,r.rec,seenDocs,r.line);
+            if(existing[r.rec.key])r.dup='มีรายการเดียวกันในระบบแล้ว';else if(seenKeys[r.rec.key])r.dup='ซ้ำกับแถว '+seenKeys[r.rec.key]+' ในไฟล์';else if(dk)r.dup=dk;else seenKeys[r.rec.key]=r.line}
           rows.push(r)}
         if(!rows.length)return showErr('ไม่พบข้อมูลใต้หัวคอลัมน์');
         parsed={rows:rows};render()
@@ -2107,6 +2125,7 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
       pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-Math.max(r.width,260)-8))+'px';
       pop.style.width=Math.max(r.width,260)+'px';
       pop.style.maxHeight=h+'px';
+      if(r.bottom<8||r.top>vh-120){pop.style.top=Math.max(8,vh-Math.min(h,vh-16)-8)+'px';pop.style.bottom='auto';pop.style.maxHeight=Math.min(h,vh-16)+'px';list.style.maxHeight=Math.max(80,Math.min(h,vh-16)-84)+'px';return}
       if(below>=240||below>=up){pop.style.top=(r.bottom+4)+'px';pop.style.bottom='auto'}
       else{pop.style.bottom=(vh-r.top+4)+'px';pop.style.top='auto'}
       list.style.maxHeight=Math.max(80,h-84)+'px';
@@ -2139,7 +2158,7 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
       if(i==null||i<0)return;var ch=sel.selectedIndex!==i;sel.selectedIndex=i;sync();close(true);
       if(ch)sel.dispatchEvent(new Event('change',{bubbles:true}));
     }
-    w._close=close;w._sync=sync;
+    w._close=close;w._sync=sync;w._place=function(){if(!pop.hidden)place()};
     btn.addEventListener('click',function(){pop.hidden?open():close(true)});
     btn.addEventListener('keydown',function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();open()}});
     q.addEventListener('input',function(e){e.stopPropagation();fill()});
@@ -2181,8 +2200,8 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
     });
   }).observe(document.body,{childList:true,subtree:true});
   document.addEventListener('mousedown',function(e){if(cur&&!cur.contains(e.target))cur._close(false)},true);
-  window.addEventListener('resize',function(){if(cur)cur._close(false)});
-  window.addEventListener('scroll',function(e){if(cur&&!(e.target&&e.target.nodeType===1&&cur.contains(e.target)))cur._close(false)},true);
+  window.addEventListener('resize',function(){if(cur)cur._place()});
+  window.addEventListener('scroll',function(e){if(cur&&!(e.target&&e.target.nodeType===1&&cur.contains(e.target)))cur._place()},true);
   scan(document.body);
 })();
 
