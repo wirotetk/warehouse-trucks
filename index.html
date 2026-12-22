@@ -195,10 +195,12 @@ table.imp tr.rbad{background:color-mix(in srgb,var(--bad) 8%,transparent)}table.
 .delprev{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font-size:.9rem}.delprev ul{margin:6px 0 0;padding-left:18px}
 tr.inact td{color:var(--muted)}tr.inact td .btn:not(.danger){color:var(--fg)}tr.inact td .chip:not(.off){opacity:.6}
 .chip.ceramic{background:#f5922b;color:#2b1500;font-weight:700}
+.chip.cement{background:none;color:inherit;padding-left:0;padding-right:0}
 td.today{background:#fff4b3}
 tbody tr:hover td.today{background:#ffeb85}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) td.today{background:#4d4415}:root:not([data-theme="light"]) tbody tr:hover td.today{background:#5e5219}}
 :root[data-theme="dark"] td.today{background:#4d4415}:root[data-theme="dark"] tbody tr:hover td.today{background:#5e5219}
+.addbar{display:flex;justify-content:flex-start;margin-top:12px}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 .pager label{display:flex;gap:6px;align-items:center}
 .pager select{min-height:32px;padding:2px 8px}
@@ -772,8 +774,8 @@ function matchQ(r,q){if(!q)return true;var h=[r.plate,r.driver,r.transportDoc,r.
 /* ---------- receipts ---------- */
 function vReceipts(host){
   F.rm=F.rm||'today';F.rp=F.rp||'all';F.rq=F.rq||'';
-  host.innerHTML='<div class="vhead"><div><h1>รับสินค้าเข้าคลัง</h1><p class="muted small">บันทึกทุกเที่ยวที่รถนำสินค้าเข้ามาในคลัง แสดงรายการของวันนี้ก่อน เรียงจากเวลารับล่าสุด</p></div>'+'<div class="opts">'+(user.role==='admin'?'<button class="btn" data-act="import">นำเข้าจากไฟล์</button>':'')+(P.add(user)?'<button class="btn primary" data-act="add">+ บันทึกรับสินค้า</button>':'')+'</div></div>'+
-  '<div class="filters"><label>ช่วงเวลา<select id="rm"></select></label><label>สินค้า<select id="rp"></select></label><label>ค้นหา<input id="rq" type="search" placeholder="เอกสาร ทะเบียน หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody" class="panel"></div>';
+  host.innerHTML='<div class="vhead"><div><h1>รับสินค้าเข้าคลัง</h1><p class="muted small">บันทึกทุกเที่ยวที่รถนำสินค้าเข้ามาในคลัง แสดงรายการของวันนี้ก่อน เรียงจากเวลารับล่าสุด</p></div>'+'<div class="opts">'+(user.role==='admin'?'<button class="btn" data-act="import">นำเข้าจากไฟล์</button>':'')+'</div></div>'+
+  '<div class="filters"><label>ช่วงเวลา<select id="rm"></select></label><label>สินค้า<select id="rp"></select></label><label>ค้นหา<input id="rq" type="search" placeholder="เอกสาร ทะเบียน หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody" class="panel"></div>'+(P.add(user)?'<div class="addbar"><button class="btn primary" data-act="add">+ บันทึกรับสินค้า</button></div>':'');
   $('#rq').value=F.rq;
   var canSel=P.del(user);
   function rows(){
@@ -850,7 +852,7 @@ function vReceipts(host){
 function retWrite(id){return db.doc('dispatches/'+id).update({docReturnedAt:new Date().toISOString(),docReturnedBy:user.name,docReturnedById:user.id})}
 function vDispatch(host){
   F.dm=F.dm||'today';F.dp=F.dp||'all';F.dt=F.dt||'all';F.dr=F.dr||'all';F.dq=F.dq||'';
-  host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: รายการจ่ายตามวันที่จ่าย (วันนี้ก่อน เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'<div class="opts">'+(user.role==='admin'?'<button class="btn" data-act="import">นำเข้าจากไฟล์</button>':'')+(P.add(user)?'<button class="btn primary" data-act="add">+ บันทึกจ่ายสินค้า</button>':'')+'</div></div>'+
+  host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: รายการจ่ายตามวันที่จ่าย (วันนี้ก่อน เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'<div class="opts">'+(user.role==='admin'?'<button class="btn" data-act="import">นำเข้าจากไฟล์</button>':'')+'</div></div>'+
   '<div class="filters"><label>ช่วงเวลา<select id="dm"></select></label><label>รถร่วม<select id="dt"></select></label><label>สินค้า<select id="dp"></select></label>'+
   '<label>สถานะเอกสาร (ตารางบน)<select id="dr"><option value="all">ทั้งหมด</option><option value="wait">รอรับคืนเอกสาร</option><option value="done">รับคืนเอกสารแล้ว</option></select></label>'+
   '<label>ค้นหา<input id="dq" type="search" placeholder="เอกสาร ทะเบียน หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody"></div>';
@@ -878,7 +880,7 @@ function vDispatch(host){
     var list=rows(),list2=retRows();var live=selKeys(S.dispatches);
     var ready=live.filter(function(k){var r=byId(S.dispatches,k);return r.csDoc&&!isRet(r)}).length;
     $('#bulk').innerHTML=live.length?'<div class="bulk"><b>เลือก '+live.length+' รายการ</b>'+(P.ret(user)?'<button class="btn primary sm" data-act="retsel"'+(ready?'':' disabled')+'>รับคืนเอกสารที่เลือก ('+ready+')</button>':'')+(P.del(user)?'<button class="btn danger sm" data-act="delsel">ลบที่เลือก</button>':'')+'<button class="btn sm" data-act="clear">ล้างการเลือก</button></div>':'';
-    $('#vbody').innerHTML='<div class="panel" style="margin-bottom:14px"><header><h3>รายการจ่ายสินค้าออก</h3></header>'+tbl(cols,list,{pg:'disp',sel:canSel,empty:(F.dm==='today'?'วันนี้ยังไม่มีรายการจ่ายสินค้า':'ไม่พบรายการจ่ายสินค้าในช่วงนี้')+(P.add(user)?' กด “บันทึกจ่ายสินค้า” เพื่อเริ่ม':''),foot:footFor(cols,list,'out')})+'</div>'+
+    $('#vbody').innerHTML='<div class="panel"><header><h3>รายการจ่ายสินค้าออก</h3></header>'+tbl(cols,list,{pg:'disp',sel:canSel,empty:(F.dm==='today'?'วันนี้ยังไม่มีรายการจ่ายสินค้า':'ไม่พบรายการจ่ายสินค้าในช่วงนี้')+(P.add(user)?' กด “บันทึกจ่ายสินค้า” เพื่อเริ่ม':''),foot:footFor(cols,list,'out')})+'</div>'+(P.add(user)?'<div class="addbar" style="margin:12px 0 14px"><button class="btn primary" data-act="add">+ บันทึกจ่ายสินค้า</button></div>':'<div style="height:14px"></div>')+
       '<div class="panel"><header><h3>รับคืนเอกสารแล้ว (เรียงตามวันที่รับคืนล่าสุด)</h3></header>'+tbl(cols2,list2,{pg:'dret',empty:F.dm==='today'?'วันนี้ยังไม่มีการรับคืนเอกสาร':'ไม่พบเที่ยวที่รับคืนเอกสารในช่วงนี้',foot:footFor(cols2,list2,'out')})+'</div>';
   }
   function form(rec){
@@ -1829,9 +1831,8 @@ function vStock(host,mode){
   var filt=mode==='balance'?'<label>ยอดคงเหลือ ณ วันที่<input type="date" id="sa"></label>':
     '<label>ตั้งแต่วันที่<input type="date" id="sf"></label><label>ถึงวันที่<input type="date" id="st"></label>'+(mode==='move'?'<label>สินค้า / ประเภท<select id="si"></select></label>':'');
   host.innerHTML='<div class="vhead"><div><h1>'+T[0]+'</h1><p class="muted small">'+T[1]+'</p></div><div class="opts">'+
-    (mode==='balance'&&adm?'<button class="btn primary" data-act="open">ตั้งต้นยอดยกมา</button><button class="btn primary" data-act="adj">ปรับปรุงยอดคงเหลือ</button>':'')+
     '<button class="btn" data-act="csv">ส่งออก CSV</button><button class="btn" data-act="print">Print</button></div></div>'+
-    '<div class="filters">'+filt+'<span class="hint fh" id="sh"></span></div><div id="vbody" class="panel"></div>'+(mode==='balance'?'<div class="panel" style="margin-top:14px"><header><h3>ประวัติยอดยกมาและการปรับปรุง</h3></header><div class="tablewrap" id="hist"></div></div><p class="note">ระบบนับเฉพาะรายการรับเข้าและจ่ายออกตั้งแต่วันที่ของยอดยกมาเป็นต้นไป · เซรามิกและสินค้าอื่นนับตามน้ำหนักต่อเที่ยว (ถ้าไม่ระบุใช้ค่าเฉลี่ยที่ตั้งไว้) · เที่ยวปูนที่มีหลายประเภทนับ 1 เที่ยวในแต่ละประเภท แต่ยอดรวมนับเที่ยวละ 1 ครั้ง</p>':'');
+    '<div class="filters">'+filt+'<span class="hint fh" id="sh"></span></div><div id="vbody" class="panel"></div>'+(mode==='balance'?'<div class="panel" style="margin-top:14px"><header><h3>ประวัติยอดยกมาและการปรับปรุง</h3></header>'+(adm?'<div class="addbar" style="margin:0;padding:0 16px 12px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="open">ตั้งต้นยอดยกมา</button><button class="btn primary" data-act="adj">ปรับปรุงยอดคงเหลือ</button></div>':'')+'<div class="tablewrap" id="hist"></div></div><p class="note">ระบบนับเฉพาะรายการรับเข้าและจ่ายออกตั้งแต่วันที่ของยอดยกมาเป็นต้นไป · เซรามิกและสินค้าอื่นนับตามน้ำหนักต่อเที่ยว (ถ้าไม่ระบุใช้ค่าเฉลี่ยที่ตั้งไว้) · เที่ยวปูนที่มีหลายประเภทนับ 1 เที่ยวในแต่ละประเภท แต่ยอดรวมนับเที่ยวละ 1 ครั้ง</p>':'');
   function hint(){var h=$('#sh');if(!h)return;h.textContent=mode==='balance'?'= '+fmtDate(st.asOf):'= '+fmtDate(st.from)+' ถึง '+fmtDate(st.to)}
   function range(){var f=st.from,t=st.to;if(f>t){var x=f;f=t;t=x}return [f,t]}
   function update(){
