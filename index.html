@@ -194,6 +194,11 @@ table.imp tr.rbad{background:color-mix(in srgb,var(--bad) 8%,transparent)}table.
 .delbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:8px}
 .delprev{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font-size:.9rem}.delprev ul{margin:6px 0 0;padding-left:18px}
 tr.inact td{color:var(--muted)}tr.inact td .btn:not(.danger){color:var(--fg)}tr.inact td .chip:not(.off){opacity:.6}
+.chip.ceramic{background:#f5922b;color:#2b1500;font-weight:700}
+td.today{background:#fff4b3}
+tbody tr:hover td.today{background:#ffeb85}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) td.today{background:#4d4415}:root:not([data-theme="light"]) tbody tr:hover td.today{background:#5e5219}}
+:root[data-theme="dark"] td.today{background:#4d4415}:root[data-theme="dark"] tbody tr:hover td.today{background:#5e5219}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 .pager label{display:flex;gap:6px;align-items:center}
 .pager select{min-height:32px;padding:2px 8px}
@@ -317,7 +322,7 @@ function legacyItems(r){if(r.items&&r.items.length)return r.items;
   if(r.types&&r.types.length)return r.types.map(function(n){return {name:n,weight:r.types.length===1?(+r.weight||0):0}});return []}
 function itemsText(r){return legacyItems(r).map(function(x){return x.weight>0?x.name+' '+nf(x.weight)+' ตัน':x.name}).join(', ')}
 function prodCell(r){var t=itemsText(r);return '<span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+(t?'<span class="sub psub">'+esc(t)+'</span>':'')}
-function truckCell(r){return esc(r.plate||'–')+'<span class="sub">'+esc(r.driver||'')+'</span>'}
+function truckCell(r){return '<b>'+esc(r.plate||'–')+'</b>'+'<span class="sub">'+esc(r.driver||'')+'</span>'}
 /* document return status of a dispatch */
 var MAX_OUT=10,RCV_MIN=30,RCV_MAX=35;
 function isRet(r){return !!(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate)}
@@ -359,6 +364,16 @@ function typing(){var a=document.activeElement;return a&&a.tagName!=='BODY'&&$('
 /* ---------- Supabase connection (replaces the Claude artifact db) ---------- */
 var SB_URL='https://voklpxqnckgypsqpkhbk.supabase.co',SB_KEY='sb_publishable_My5yQpgmYwmvnMeJrKTG7g_p5bkypSv',LOGIN_DOMAIN='tms.local';
 var sb=null,cache={},started={};
+/* passwords: Supabase needs 6+ characters, the app accepts 4+. A shorter password gets a fixed suffix before it is sent, the same way when signing in, creating a user and changing a password. */
+var PW_MIN=4,PW_PAD='~tms~';
+function pwSend(p){return p.length<6?p+PW_PAD:p}
+/* "remember password" = keep the sign-in on this device: the session lives in localStorage when ticked, in sessionStorage (ends when the browser closes) when not */
+var REM_KEY='tms-remember',USER_KEY='tms-lastuser';
+function remembered(){try{return localStorage.getItem(REM_KEY)==='1'}catch(e){return false}}
+var authStore={
+  getItem:function(k){try{return (remembered()?localStorage:sessionStorage).getItem(k)}catch(e){return null}},
+  setItem:function(k,v){try{(remembered()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},
+  removeItem:function(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
 var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj'};
 function tname(n){return n==='staff'?'profiles':(TBL[n]||n)}
 function clean(o){return JSON.parse(JSON.stringify(o))}
@@ -452,7 +467,7 @@ function mkDb(){
 function boot(){
   root.innerHTML='<div class="login"><div class="card panel"><h1>คลังสินค้าและรถร่วม</h1><p class="muted">กำลังเชื่อมต่อ…</p></div></div>';
   if(!window.supabase||!window.supabase.createClient){root.innerHTML='<div class="login"><div class="card panel"><h1>คลังสินค้าและรถร่วม</h1><p class="muted">โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้</p></div></div>';return}
-  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore}});
   db=mkDb();
   dl={save:function(o){
     try{var a=document.createElement('a'),u=URL.createObjectURL(o.data);a.href=u;a.download=o.filename;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500);return Promise.resolve()}catch(e){return Promise.reject(e)}
@@ -502,6 +517,8 @@ function renderLogin(msg){
   '<form id="loginform" novalidate>'+
   '<label class="f"><span>ชื่อผู้ใช้</span><input id="luser" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'+
   '<label class="f"><span>รหัสผ่าน</span><input id="lpw" type="password" autocomplete="current-password"></label>'+
+  '<label class="chk"><input type="checkbox" id="lrem"'+(remembered()?' checked':'')+'> จำรหัสผ่าน (เข้าครั้งต่อไปไม่ต้องกรอกซ้ำ)</label>'+
+  '<p class="hint" style="margin:-6px 0 0">เลือกเฉพาะเครื่องที่ใช้คนเดียว</p>'+
   '<p class="err" id="lerr" role="alert" style="padding:0" hidden></p><button class="btn primary" type="submit">เข้าสู่ระบบ</button></form></div></div>';
   if(msg){var e1=$('#lerr');e1.textContent=msg;e1.hidden=false}
   $('#loginform').addEventListener('submit',function(e){
@@ -509,22 +526,24 @@ function renderLogin(msg){
     var un=$('#luser').value.trim().toLowerCase(),pw=$('#lpw').value;
     if(!un||!pw){er.textContent='กรอกชื่อผู้ใช้และรหัสผ่าน';er.hidden=false;return}
     var btn=$('#loginform button[type=submit]');btn.disabled=true;
-    sb.auth.signInWithPassword({email:un+'@'+LOGIN_DOMAIN,password:pw}).then(function(r){
+    var rem=$('#lrem').checked;try{localStorage.setItem(REM_KEY,rem?'1':'0');if(rem)localStorage.setItem(USER_KEY,un);else localStorage.removeItem(USER_KEY)}catch(e){}
+    sb.auth.signInWithPassword({email:un+'@'+LOGIN_DOMAIN,password:pwSend(pw)}).then(function(r){
       btn.disabled=false;
       if(r.error){er.textContent=/invalid|credentials/i.test(r.error.message)?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':'เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง';er.hidden=false;$('#lpw').select();return}
       enter(r.data.user);
     }).catch(function(){btn.disabled=false;er.textContent='เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';er.hidden=false});
   });
-  var f=$('#luser');if(f)f.focus();
+  var lu='';try{if(remembered())lu=localStorage.getItem(USER_KEY)||''}catch(e){}
+  if(lu){$('#luser').value=lu;var pf=$('#lpw');if(pf)pf.focus()}else{var f=$('#luser');if(f)f.focus()}
 }
 function changePw(){
   openModal('เปลี่ยนรหัสผ่านของฉัน',
-    fld('รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)','pw1',{type:'password',req:1,full:1})+fld('ยืนยันรหัสผ่านใหม่','pw2',{type:'password',req:1,full:1}),
+    fld('รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)','pw1',{type:'password',req:1,full:1})+fld('ยืนยันรหัสผ่านใหม่','pw2',{type:'password',req:1,full:1}),
     {submit:'เปลี่ยนรหัสผ่าน',onSubmit:function(f){
       var a=f.elements.pw1.value,b=f.elements.pw2.value;
-      if(a.length<6)return 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร';
+      if(a.length<PW_MIN)return 'รหัสผ่านต้องยาวอย่างน้อย '+PW_MIN+' ตัวอักษร';
       if(a!==b)return 'รหัสผ่านสองช่องไม่ตรงกัน';
-      return sb.auth.updateUser({password:a}).then(function(r){return r.error?('เปลี่ยนรหัสผ่านไม่สำเร็จ: '+r.error.message):null});
+      return sb.auth.updateUser({password:pwSend(a)}).then(function(r){return r.error?('เปลี่ยนรหัสผ่านไม่สำเร็จ: '+r.error.message):null});
     }});
 }
 function callAdmin(body){
@@ -542,7 +561,7 @@ function vSetUsers(host){
     var DESC={admin:'จัดการ แก้ไข ลบข้อมูลได้ทั้งหมด',bow:'เพิ่มข้อมูลรับเข้าและจ่ายออก บันทึกรับเอกสาร',teoy:'ลงเอกสาร CS และยอดหักรายเดือน',fon:'ตรวจสอบและอนุมัติการจ่ายสินค้า'};
     var h='<div class="panel"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>ผู้ใช้งาน</h2><button class="btn primary sm" data-act="addu">+ เพิ่มผู้ใช้</button></header><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>ชื่อที่แสดง</th><th>ชื่อผู้ใช้ (ล็อกอิน)</th><th>สิทธิ์</th><th>ทำอะไรได้</th><th>สถานะ</th><th></th></tr></thead><tbody>';
     us.forEach(function(u){h+='<tr'+(isAct(u)?'':' class="inact"')+'><td>'+esc(u.name)+(u.id===user.id?' <span class="chip off">คุณ</span>':'')+'</td><td>'+esc(u.username||'')+'</td><td>'+esc(ROLE[u.role]||u.role)+'</td><td class="muted small">'+esc(DESC[u.role]||'')+'</td><td>'+statusChip(u)+'</td><td class="actions"><button class="btn sm" data-act="editu" data-id="'+u.id+'">แก้ไข / เปลี่ยนรหัส</button>'+(u.id===user.id?'':'<button class="btn sm danger" data-act="delu" data-id="'+u.id+'">ลบ</button>')+'</td></tr>'});
-    h+='</tbody></table></div></div><p class="note">ชื่อผู้ใช้ใช้ตัวพิมพ์เล็ก a-z ตัวเลข . _ - เท่านั้น รหัสผ่านอย่างน้อย 6 ตัวอักษร สิทธิ์ตรวจที่ฐานข้อมูลจริง ไม่ใช่แค่ในหน้าจอ</p>';
+    h+='</tbody></table></div></div><p class="note">ชื่อผู้ใช้ใช้ตัวพิมพ์เล็ก a-z ตัวเลข . _ - เท่านั้น รหัสผ่านอย่างน้อย 4 ตัวอักษร สิทธิ์ตรวจที่ฐานข้อมูลจริง ไม่ใช่แค่ในหน้าจอ</p>';
     $('#vbody').innerHTML=h;
   }
   function userForm(u){
@@ -552,15 +571,15 @@ function vSetUsers(host){
       (u.id?'<p class="full muted small" style="margin:0">ชื่อผู้ใช้ล็อกอิน: <b>'+esc(u.username||'')+'</b> (เปลี่ยนไม่ได้)</p>':fld('ชื่อผู้ใช้ล็อกอิน (a-z 0-9 . _ -)','username',{req:1,full:1}))+
       selFld('สิทธิ์','role',Object.keys(ROLE).map(function(k){return '<option value="'+k+'"'+(u.role===k?' selected':'')+'>'+ROLE[k]+'</option>'}).join(''),{full:1,req:1})+
       selFld('สถานะ','status',statusOpts(u.id?u:null),{full:1})+
-      fld(u.id?'รหัสผ่านใหม่ (ว่าง = ไม่เปลี่ยน)':'รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)','pw',{type:'password',full:1,req:!u.id}),
+      fld(u.id?'รหัสผ่านใหม่ (ว่าง = ไม่เปลี่ยน)':'รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)','pw',{type:'password',full:1,req:!u.id}),
       {onSubmit:function(f){var e=f.elements;var nm=e.name.value.trim();var pw=e.pw.value;var on=e.status.value!=='0';
         if(!nm)return 'กรอกชื่อ';
         if(!u.id){var un=e.username.value.trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(un))return 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 2-30 ตัว';
-          if(pw.length<6)return 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร'}
-        if(pw&&pw.length<6)return 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร';
+          if(pw.length<PW_MIN)return 'รหัสผ่านต้องยาวอย่างน้อย '+PW_MIN+' ตัวอักษร'}
+        if(pw&&pw.length<PW_MIN)return 'รหัสผ่านต้องยาวอย่างน้อย '+PW_MIN+' ตัวอักษร';
         if(u.id===user.id&&!on)return 'ปิดการใช้งานบัญชีที่กำลังใช้อยู่ไม่ได้';
         if(u.id&&u.role==='admin'&&(e.role.value!=='admin'||!on)&&S.staff.filter(function(x){return x.role==='admin'&&isAct(x)&&x.id!==u.id}).length<1)return 'ต้องมีผู้ดูแลระบบที่ใช้งานอยู่อย่างน้อยหนึ่งคน';
-        var body=u.id?{action:'update',id:u.id,name:nm,role:e.role.value,active:on,password:pw}:{action:'create',username:un,name:nm,role:e.role.value,password:pw};
+        var body=u.id?{action:'update',id:u.id,name:nm,role:e.role.value,active:on,password:pw?pwSend(pw):''}:{action:'create',username:un,name:nm,role:e.role.value,password:pwSend(pw)};
         return callAdmin(body).then(function(err){if(err)return err;return db.reload('staff')});
       }});
   }
@@ -766,7 +785,7 @@ function vReceipts(host){
   var cols=[
     {h:'วันที่รับเข้า',f:function(r){return fmtDT(r.date,r.time)}},
     {h:'เอกสารขนส่ง',f:function(r){return esc(r.docNo||'–')}},
-    {h:'ทะเบียนหัว',f:function(r){return esc(r.motherPlate)}},
+    {h:'ทะเบียนหัว',f:function(r){return '<b>'+esc(r.motherPlate)+'</b>'}},
     {h:'ทะเบียนหาง',f:function(r){return esc(r.trailerPlate||'–')}},
     {h:'สินค้า',f:prodCell},
     {h:'น้ำหนัก (ตัน)',num:1,f:function(r){return nf(W(r,'in'))}},
@@ -1510,7 +1529,7 @@ function vRep(host,kind){
     {h:'วันที่รับเข้า',f:function(r){return fmtDT(r.date,r.time)}},
     {h:'เอกสารขนส่ง',f:function(r){return esc(r.docNo||'–')}},
     {h:'สินค้า',f:prodCell},
-    {h:'ทะเบียนรถ',f:function(r){return esc(r.motherPlate||'–')+(r.trailerPlate?'<span class="sub">หาง '+esc(r.trailerPlate)+'</span>':'')}},
+    {h:'ทะเบียนรถ',f:function(r){return '<b>'+esc(r.motherPlate||'–')+'</b>'+(r.trailerPlate?'<span class="sub">หาง '+esc(r.trailerPlate)+'</span>':'')}},
     {h:'น้ำหนัก (ตัน)',num:1,f:function(r){return nf(W(r,'in'))}},
     {h:'รับสินค้าจาก',f:function(r){return esc(r.source||'–')}},
     {h:'หมายเหตุ',cls:'wrapc',f:function(r){return esc(r.remark||'')}},
@@ -1601,7 +1620,7 @@ function vRepPay(host){
     var h='<div class="panel"><div class="tablewrap"><table><thead><tr><th>รถร่วม</th><th class="num">เที่ยว</th><th class="num">ค่าขนส่งรวม</th><th class="num">หัก '+nf(c.fee)+'%</th><th class="num">ยอดรวมจ่าย</th>'+DEDS.map(function(d){return '<th class="num">'+d[1]+'</th>'}).join('')+'<th class="num">ยอดคงเหลือที่ต้องจ่าย</th><th></th></tr></thead><tbody>';
     if(!rows.length)h+='<tr><td colspan="14"><div class="empty">ยังไม่มีรายการจ่ายสินค้าในเดือนนี้</div></td></tr>';
     rows.forEach(function(r){Object.keys(T).forEach(function(k){T[k]+=(k==='trips'?r.trips:r[k])||0});
-      h+='<tr><td>'+esc(r.plate)+'<span class="sub">'+esc(r.driver)+'</span></td><td class="num">'+r.trips+'<span class="sub nw">'+esc(tripsLine(r.tally))+'</span></td>'+
+      h+='<tr><td><b>'+esc(r.plate)+'</b><span class="sub">'+esc(r.driver)+'</span></td><td class="num">'+r.trips+'<span class="sub nw">'+esc(tripsLine(r.tally))+'</span></td>'+
       '<td class="num">'+baht(r.gross)+(r.pendingN?'<span class="sub">รออนุมัติ '+r.pendingN+' เที่ยว</span>':'')+'</td><td class="num">'+baht(r.fee)+'</td><td class="num"><b>'+baht(r.pay)+'</b></td>'+
       DEDS.map(function(d){return '<td class="num">'+baht(r[d[0]])+'</td>'}).join('')+
       '<td class="num net'+(r.net<0?' neg':'')+'">'+baht(r.net)+'</td><td class="actions"><button class="btn sm" data-act="open" data-id="'+r.id+'">ดูเที่ยวงาน</button></td></tr>'});
@@ -2203,6 +2222,18 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
   window.addEventListener('resize',function(){if(cur)cur._place()});
   window.addEventListener('scroll',function(e){if(cur&&!(e.target&&e.target.nodeType===1&&cur.contains(e.target)))cur._place()},true);
   scan(document.body);
+})();
+
+/* table cells that show today's date (dd/mm/yy, Buddhist year) get a light yellow band */
+(function(){
+  var rk='',re=null,pend=false;
+  function key(){var d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String((d.getFullYear()+543)%100).padStart(2,'0')}
+  function mark(){pend=false;var k=key();if(k!==rk){rk=k;re=new RegExp('(^|[^0-9/])'+k.replace(/\//g,'\\/')+'([^0-9/]|$)')}
+    var cells=document.querySelectorAll('#view tbody td');
+    for(var i=0;i<cells.length;i++){var td=cells[i],on=re.test(td.textContent);if(on!==td.classList.contains('today'))td.classList.toggle('today',on)}}
+  function sched(){if(pend)return;pend=true;requestAnimationFrame(mark)}
+  function start(){new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,characterData:true});sched()}
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start)
 })();
 
 boot();
