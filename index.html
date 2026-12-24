@@ -2193,7 +2193,15 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
     q.addEventListener('keyup',function(e){e.stopPropagation()});
     list.addEventListener('mousedown',function(e){e.preventDefault()});
     list.addEventListener('click',function(e){var o=e.target.closest('.sx-o');if(o)pick(+o.dataset.i)});
-    list.addEventListener('mousemove',function(e){var o=e.target.closest('.sx-o');if(o){var i=Array.prototype.indexOf.call(list.querySelectorAll('.sx-o'),o);if(i!==act){act=i;mark(false)}}});
+    /* mouse only: a hover highlight on a phone makes iOS treat the first tap as hover, so the item needed a second tap */
+    var fine=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+    if(fine)list.addEventListener('mousemove',function(e){var o=e.target.closest('.sx-o');if(o){var i=Array.prototype.indexOf.call(list.querySelectorAll('.sx-o'),o);if(i!==act){act=i;mark(false)}}});
+    /* touch: pick on touchend of the item the finger started on, unless the finger scrolled the list */
+    var t0=null;
+    list.addEventListener('touchstart',function(e){var t=e.touches[0],o=e.target.closest('.sx-o');t0=(o&&e.touches.length===1)?{o:o,x:t.clientX,y:t.clientY,moved:false}:null},{passive:true});
+    list.addEventListener('touchmove',function(e){if(!t0)return;var t=e.touches[0];if(Math.abs(t.clientX-t0.x)>10||Math.abs(t.clientY-t0.y)>10)t0.moved=true},{passive:true});
+    list.addEventListener('touchend',function(e){var d=t0;t0=null;if(!d||d.moved)return;e.preventDefault();pick(+d.o.dataset.i)},{passive:false});
+    list.addEventListener('touchcancel',function(){t0=null});
     sel.addEventListener('focus',function(){btn.focus()});
     sel.addEventListener('change',sync);
     sync();
