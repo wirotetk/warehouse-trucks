@@ -200,13 +200,8 @@ tr.inact td{color:var(--muted)}tr.inact td .btn:not(.danger){color:var(--fg)}tr.
 :root[data-theme="dark"] .csno,:root[data-theme="dark"] input.csin{color:#6fdc9a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .csno,:root:not([data-theme="light"]) input.csin{color:#6fdc9a}}
 input.csin{color:#0b5d2a;font-weight:700}
-td.today .csno{color:#0b5d2a}
 .btn.ret{background:#cfe8ff;color:#0a3d66;border-color:#9fcdf2;font-weight:600}.btn.ret:hover{background:#b9dcfb}.btn.ret:disabled{opacity:.5}
 .ro-note{margin:0 0 14px;padding:10px 14px;border-radius:8px;background:var(--accent-soft);color:var(--fg);font-size:13px;line-height:1.4}
-td.today{background:#fff4b3}
-tbody tr:hover td.today{background:#ffeb85}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) td.today{background:#f6e27a;color:#2b2500}:root:not([data-theme="light"]) td.today .sub,:root:not([data-theme="light"]) td.today .muted{color:#4a4000}:root:not([data-theme="light"]) tbody tr:hover td.today{background:#f0d85a}}
-:root[data-theme="dark"] td.today{background:#f6e27a;color:#2b2500}:root[data-theme="dark"] td.today .sub,:root[data-theme="dark"] td.today .muted{color:#4a4000}:root[data-theme="dark"] tbody tr:hover td.today{background:#f0d85a}
 .addbar{display:flex;justify-content:flex-start;margin-top:12px}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 .pager label{display:flex;gap:6px;align-items:center}
@@ -765,13 +760,13 @@ function custOpts(cur){var l=S.customers.filter(function(x){return isAct(x)||x.n
 /* dispatch-style column pieces */
 var C={
   date:function(h){return {h:h||'วันที่จ่าย',f:function(r){return fmtDT(r.date,r.time)}}},
-  dateRec:{h:'วันที่จ่าย',f:function(r){return fmtDT(r.date,r.time)+'<span class="sub docind">'+esc(r.recordedByName||'–')+'</span>'}},
+  dateRec:{h:'วันที่จ่าย',f:function(r){return fmtDT(r.date,r.time)+'<span class="sub">'+esc(r.recordedByName||'–')+'</span>'}},
   tdoc:{h:'Shipment',f:function(r){return esc(r.transportDoc||'–')}},
   ddoc:{h:'ใบจ่ายสินค้า',f:function(r){return esc(r.dispatchDoc||'–')}},
   docs:{h:'Shipment / ใบจ่ายสินค้า',f:function(r){return esc(r.transportDoc||'–')+'<span class="sub docind">'+esc(r.dispatchDoc||'–')+'</span>'}},
   truck:{h:'รถร่วม',f:truckCell},
   prod:{h:'สินค้า',f:prodCell},
-  route:{h:'ต้นทาง-ปลายทาง',f:function(r){return (r.route?esc(r.route):'<span class="muted">–</span>')+(r.customer?'<span class="sub docind">'+esc(r.customer)+'</span>':'')}},
+  route:{h:'ต้นทาง-ปลายทาง',f:function(r){return (r.route?esc(r.route):'<span class="muted">–</span>')+(r.customer?'<span class="sub">'+esc(r.customer)+'</span>':'')}},
   w:{h:'น้ำหนัก',k:'w',num:1,f:function(r){return nf(W(r,'out'))}},
   rate:{h:'อัตรา',num:1,f:function(r){return r.rate!=null&&r.rate!==''?baht(r.rate):'–'}},
   fr:{h:'ค่าขนส่ง (บาท)',k:'fr',num:1,f:function(r){return r.freight!=null&&r.freight!==''?baht(r.freight):'–'}},
@@ -799,7 +794,7 @@ function vReceipts(host){
       if(F.rq){var h=[r.motherPlate,r.trailerPlate,r.docNo,r.source,r.remark,itemsText(r),pName(r),r.recordedByName].join(' ').toLowerCase();if(h.indexOf(F.rq.toLowerCase())<0)return false}
       return true})}
   var cols=[
-    {h:'วันที่รับเข้า',f:function(r){return fmtDT(r.date,r.time)+'<span class="sub docind">'+esc(r.recordedByName||'–')+'</span>'}},
+    {h:'วันที่รับเข้า',f:function(r){return fmtDT(r.date,r.time)+'<span class="sub">'+esc(r.recordedByName||'–')+'</span>'}},
     {h:'Shipment',f:function(r){return esc(r.docNo||'–')}},
     {h:'ทะเบียนรถ',f:function(r){return '<b>'+esc(r.motherPlate)+'</b>'+(r.trailerPlate?'<span class="sub docind">'+esc(r.trailerPlate)+'</span>':'')}},
     {h:'สินค้า',f:prodCell},
@@ -876,11 +871,10 @@ function vDispatch(host){
     if(F.dr==='wait'&&isRet(r))return false;if(F.dr==='done'&&!isRet(r))return false;return true})}
   function retRows(){return S.dispatches.filter(function(r){return isRet(r)&&inPeriod(retDate(r),F.dm)&&base(r)}).sort(function(a,b){return retKey(b).localeCompare(retKey(a))})}
   var cols=[C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,C.cs,
-    {h:'สถานะเอกสาร',f:function(r){if(isRet(r))return retChip(r);
-      var b=P.ret(user)?(r.csDoc?'<button class="btn sm ret" data-act="ret1" data-id="'+r.id+'">รับคืนเอกสาร</button>':''):'';
-      return '<span class="chip warn">รอรับคืนเอกสาร</span>'+(b?'<span class="sub">'+b+'</span>':'')}},
+    {h:'สถานะเอกสาร',f:function(r){return isRet(r)?retChip(r):'<span class="chip warn">รอรับคืนเอกสาร</span>'}},
     C.sys,
     {h:'',cls:'actions',f:function(r){var a='';
+      if(!isRet(r)&&r.csDoc&&P.ret(user))a+='<button class="btn sm" data-act="ret1" data-id="'+r.id+'">รับคืนเอกสาร</button>';
       if(P.editDisp(user,r))a+='<button class="btn sm" data-act="edit" data-id="'+r.id+'">แก้ไข</button>';
       if(P.del(user))a+='<button class="btn sm danger" data-act="del1" data-id="'+r.id+'">ลบ</button>';return a}}];
   var cols2=[{h:'วันที่รับคืนเอกสาร',f:function(r){return fmtDate(retDate(r))+'<span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'}},
@@ -994,7 +988,7 @@ function vTask(host){
   function rows1(){return ascDisp(S.dispatches.filter(function(r){return !r.csDoc&&base(r,r.date)}))}
   function rows2(){return S.dispatches.filter(function(r){return r.csDoc&&base(r,r.csDate||r.date)}).sort(function(a,b){return String(b.csAt||b.csDate||'').localeCompare(String(a.csAt||a.csDate||''))})}
   var c1=[C.date(),C.tdoc,C.ddoc,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
-    {h:'เลขที่ CRS',f:function(r){return P.cs(user)?'<span class="csbox"><input class="csin" data-id="'+r.id+'" data-enter="cssave" placeholder="เลข CRS" aria-label="เลขที่ CRS" autocomplete="off"><button type="button" class="btn sm primary" data-act="cssave" data-id="'+r.id+'">บันทึก</button></span>':'<span class="chip warn">ยังไม่มี</span>'}}];
+    {h:'เลขที่ CRS',f:function(r){return P.cs(user)?'<span class="csbox"><input class="csin" data-id="'+r.id+'" data-enter="cssave" placeholder="เลข CRS (Enter)" aria-label="เลขที่ CRS" autocomplete="off"></span>':'<span class="chip warn">ยังไม่มี</span>'}}];
   var c2=[{h:'วันที่บันทึก CRS',f:function(r){return fmtDT(r.csDate,r.csTime)+'<span class="sub nw">'+esc(r.csByName||'–')+(r.csAt?' · ในระบบ '+fmtTs(r.csAt):'')+'</span>'}},
     {h:'เลขที่ CRS',f:function(r){return csNo(r.csDoc)}},C.tdoc,C.ddoc,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
     {h:'',cls:'actions',f:function(r){return canEditCs(r)?'<button class="btn sm" data-act="csedit" data-id="'+r.id+'">แก้ไข / บันทึกซ้ำ</button>':''}}];
@@ -1005,19 +999,20 @@ function vTask(host){
     $('#vbody').innerHTML='<div class="panel" style="margin-bottom:14px"><header><h3>ยังไม่บันทึกเลข CRS</h3></header>'+tbl(c1,l1,{pg:'cs1',empty:'ทุกเที่ยวมีเลข CRS แล้ว',foot:function(cc){return footFor(cc,l1,'out')}})+'</div>'+
       '<div class="panel"><header><h3>บันทึกเลข CRS แล้ว (เรียงตามวันที่บันทึกล่าสุด)</h3></header>'+tbl(c2,l2,{pg:'cs2',empty:'ยังไม่มีรายการที่บันทึกเลข CRS',foot:function(cc){return footFor(cc,l2,'out')}})+'</div>';
   }
+  var csBusy={};
   function csSave(id,btn){
     var inp=$('.csin[data-id="'+id+'"]');var v=inp?inp.value.trim():'';
     if(!v){if(inp){inp.classList.add('bad');inp.focus()}return}
     var r=byId(S.dispatches,id);if(!r||r.csDoc)return;
     var msg=$('#tmsg');
     if(docTaken(S.dispatches,'csDoc',v,id)){if(inp){inp.classList.add('bad');inp.focus()}if(msg)msg.textContent='เลข CRS “'+v+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';return}
-    if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…'}
+    if(csBusy[id])return;csBusy[id]=true;
     db.doc('dispatches/'+id).update({csDoc:v,csDate:todayISO(),csTime:normTime(nowTime()),csById:user.id,csByName:user.name,csAt:new Date().toISOString()})
-      .then(function(){if(inp&&document.activeElement===inp)inp.blur();if(msg)msg.textContent='บันทึกเลข CRS '+v+' ให้รถ '+r.plate+' วันที่ '+fmtDate(r.date)+' แล้ว (ผู้บันทึก '+user.name+')'})
-      .catch(function(){if(btn){btn.disabled=false;btn.textContent='บันทึก'}failModal()});
+      .then(function(){delete csBusy[id];if(inp&&document.activeElement===inp)inp.blur();if(msg)msg.textContent='บันทึกเลข CRS '+v+' ให้รถ '+r.plate+' วันที่ '+fmtDate(r.date)+' แล้ว (ผู้บันทึก '+user.name+')'})
+      .catch(function(){delete csBusy[id];failModal()});
   }
   return {update:update,
-    change:function(t){if(t.id==='tm'){st.m=t.value;update()}else if(t.id==='tt'){st.t=t.value;update()}},
+    change:function(t){if(t.classList&&t.classList.contains('csin')){if(t.value.trim())csSave(t.dataset.id,null);return}if(t.id==='tm'){st.m=t.value;update()}else if(t.id==='tt'){st.t=t.value;update()}},
     input:function(t){if(t.id==='tq'){st.q=t.value;update()}else if(t.classList.contains('csin'))t.classList.remove('bad')},
     act:function(a,t){
       var id=t.dataset.id,r=id?byId(S.dispatches,id):null;
@@ -1039,21 +1034,21 @@ function vApprove(host){
   function base(r,d){return (st.m==='all'||(d||'').slice(0,7)===st.m)&&(st.t==='all'||r.truckId===st.t)&&matchQ(r,st.q)}
   function rows1(){return ascDisp(S.dispatches.filter(function(r){return !r.approved&&base(r,r.date)}))}
   function rows2(){return S.dispatches.filter(function(r){return r.approved&&base(r,r.date)}).sort(function(a,b){return String(b.approvedAt||'').localeCompare(String(a.approvedAt||''))})}
-  var c1=[C.date(),C.tdoc,C.ddoc,C.truck,C.prod,C.route,C.w,C.rate,C.fr,
+  var c1=[C.date(),C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,
     {h:'เลขที่ CRS',f:function(r){return r.csDoc?csNo(r.csDoc)+'<span class="sub nw">'+esc(r.csByName||'')+'</span>':'<span class="chip warn">ยังไม่มีเลข CRS</span>'}},
-    {h:'สถานะเอกสาร',f:retChip},
     {h:'เลข Invoice',f:function(r){
       var has=!!r.invoiceNo;
       if(!P.approve(user))return has?invView(r):'<span class="muted">–</span>';
       if(has&&!invEdit[r.id])return invView(r)+' <button type="button" class="btn sm" data-act="invedit" data-id="'+r.id+'">แก้ไข</button>';
       return '<span class="csbox"><input class="invin" data-id="'+r.id+'" data-enter="invsave" placeholder="เลข Invoice (Enter)" aria-label="เลข Invoice" autocomplete="off" value="'+esc(has?r.invoiceNo:'')+'"></span>'}},
+    {h:'สถานะเอกสาร',f:retChip},
     {h:'',cls:'actions',f:function(r){
       if(!P.approve(user))return '';
       return apvReady(r)?'<button class="btn sm primary" data-act="apv1" data-id="'+r.id+'">อนุมัติ</button>':!r.csDoc?'<span class="chip off" title="ต้องบันทึกเลข CRS ที่เมนู บันทึกเอกสาร CRS ก่อน">รอเลข CRS</span>':'<span class="chip off" title="ต้องรับคืนเอกสารก่อน">รอรับคืนเอกสาร</span>'}}];
   var c2=[{h:'วันที่อนุมัติ',f:function(r){return fmtTs(r.approvedAt)+'<span class="sub nw">'+esc(r.approvedByName||'–')+'</span>'}},
+    C.date(),C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,
+    {h:'เลขที่ CRS',f:function(r){return r.csDoc?csNo(r.csDoc):'<span class="muted">–</span>'}},
     {h:'เลข Invoice',f:function(r){return r.invoiceNo?invView(r):'<span class="muted">–</span>'}},
-    C.date(),C.tdoc,C.ddoc,C.truck,C.prod,C.route,C.w,C.rate,C.fr,
-    {h:'เลขที่ CRS',f:function(r){return esc(r.csDoc||'–')}},
     {h:'',cls:'actions',f:function(r){return P.approve(user)?'<button class="btn sm" data-act="unapv1" data-id="'+r.id+'">ยกเลิกอนุมัติ</button>':''}}];
   function update(){
     $('#am').innerHTML=monthOpts(S.dispatches,st.m,true);$('#am').value=st.m;$('#at').innerHTML=truckFilterOpts(st.t);$('#at').value=st.t;
@@ -1557,7 +1552,7 @@ function vRep(host,kind){
     {h:'สินค้า',f:prodCell},
     {h:'Shipment',f:function(r){return esc(r.transportDoc||'–')}},
     {h:'ใบจ่ายสินค้า',f:function(r){return esc(r.dispatchDoc||'–')}},
-    {h:'ต้นทาง-ปลายทาง',f:function(r){return esc(r.route||'–')+(r.customer?'<span class="sub docind">'+esc(r.customer)+'</span>':'')}},
+    {h:'ต้นทาง-ปลายทาง',f:function(r){return esc(r.route||'–')+(r.customer?'<span class="sub">'+esc(r.customer)+'</span>':'')}},
     {h:'น้ำหนัก',k:'w',num:1,f:function(r){return nf(W(r,'out'))}},
     {h:'ค่าขนส่ง (บาท)',k:'fr',num:1,f:function(r){return r.freight!=null&&r.freight!==''?baht(r.freight):'–'}},
     {h:'เลขที่ CRS',f:function(r){return esc(r.csDoc||'–')}},
@@ -2250,19 +2245,6 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
   window.addEventListener('resize',function(){if(cur)cur._place()});
   window.addEventListener('scroll',function(e){if(cur&&!(e.target&&e.target.nodeType===1&&cur.contains(e.target)))cur._place()},true);
   scan(document.body);
-})();
-
-/* table cells that show today's date (dd/mm/yy, Buddhist year) get a light yellow band */
-(function(){
-  var rk='',re=null,pend=false;
-  function key(){var d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String((d.getFullYear()+543)%100).padStart(2,'0')}
-  function sysCol(td){var t=td.closest('table'),h=t&&t.tHead&&t.tHead.rows[0]&&t.tHead.rows[0].cells[td.cellIndex];return !!h&&h.textContent.trim()==='วันที่ในระบบ'}
-  function mark(){pend=false;var k=key();if(k!==rk){rk=k;re=new RegExp('(^|[^0-9/])'+k.replace(/\//g,'\\/')+'([^0-9/]|$)')}
-    var cells=document.querySelectorAll('#view tbody td');
-    for(var i=0;i<cells.length;i++){var td=cells[i],on=!sysCol(td)&&re.test(td.innerHTML.replace(/<[^>]*>/g,'\u0001'));if(on!==td.classList.contains('today'))td.classList.toggle('today',on)}}
-  function sched(){if(pend)return;pend=true;requestAnimationFrame(mark)}
-  function start(){new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,characterData:true});sched()}
-  if(document.body)start();else document.addEventListener('DOMContentLoaded',start)
 })();
 
 /* view-only settings: an Admin flagged settingsRO may open the settings pages but cannot change anything there */
