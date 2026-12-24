@@ -266,8 +266,8 @@ function store(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStor
 function load(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 
 /* ---------- state ---------- */
-var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers'];
-var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],config:{}};
+var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut'];
+var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],config:{}};
 var loaded={};var slow=false;var db=null;var dl=null;var user=null;var view='';var F={};var sel={};var viewApi=null;
 function cfg(){var c=S.config||{};var n=function(v,d){return v!=null&&v!==''&&!isNaN(+v)?+v:d};
   return {fee:n(c.fee,11),gps:n(c.gps,250),cementWeight:n(c.cementWeight,10),ceramicIn:n(c.ceramicIn,30),ceramicOut:n(c.ceramicOut,10),cementTripDeduct:0}}
@@ -333,7 +333,8 @@ var MAX_OUT=10,RCV_MIN=30,RCV_MAX=35;
 function isRet(r){return !!(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate)}
 function retWhen(r){return r.docReturnedAt?fmtTs(r.docReturnedAt):r.docReceivedAt?fmtTs(r.docReceivedAt):fmtDate(r.docReceivedDate)}
 function retBy(r){return r.docReturnedBy||r.docReceivedBy||'–'}
-function retChip(r){return isRet(r)?'<span class="chip ok">รับคืนเอกสารแล้ว</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>':'<span class="chip warn">รอรับคืนเอกสาร</span>'}
+function gearTxt(r){var p=+r.palletsBack,g=+r.slingsBack;return r.product==='ceramic'&&p>=0&&r.palletsBack!==''&&r.palletsBack!=null?'พาเลทเปล่ากลับ '+p+' ตัว':r.product==='cement'&&g>=0&&r.slingsBack!==''&&r.slingsBack!=null?'พีสลิงคืนคลัง '+g+' อัน':''}
+function retChip(r){return isRet(r)?'<span class="chip ok">รับคืนเอกสารแล้ว</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'+(gearTxt(r)?'<span class="sub nw">'+esc(gearTxt(r))+'</span>':''):'<span class="chip warn">รอรับคืนเอกสาร</span>'}
 function apvChip(r){return r.approved?'<span class="chip ok">อนุมัติแล้ว</span><span class="sub nw">'+esc(r.approvedByName||'')+' · '+fmtTs(r.approvedAt)+'</span>':'<span class="chip warn">รอตรวจสอบ</span>'}
 
 var MENU=[['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
@@ -379,7 +380,7 @@ var authStore={
   getItem:function(k){try{return (remembered()?localStorage:sessionStorage).getItem(k)}catch(e){return null}},
   setItem:function(k,v){try{(remembered()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},
   removeItem:function(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
-var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj'};
+var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out'};
 function tname(n){return n==='staff'?'profiles':(TBL[n]||n)}
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function dbErr(e){var m=(e&&(e.message||e.details))||'';window.__dbErr=m;return e}
@@ -856,7 +857,21 @@ function vReceipts(host){
 }
 
 /* ---------- dispatch ---------- */
-function retWrite(id){return db.doc('dispatches/'+id).update({docReturnedAt:new Date().toISOString(),docReturnedBy:user.name,docReturnedById:user.id})}
+function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docReturnedBy:user.name,docReturnedById:user.id};if(extra)Object.keys(extra).forEach(function(k){d[k]=extra[k]});return db.doc('dispatches/'+id).update(d)}
+  /* returning documents also asks what came back with the truck: empty pallets (ceramic) or P-slings (cement) */
+  function retForm(ids,done){
+    var list=ids.map(function(i){return byId(S.dispatches,i)}).filter(function(x){return x&&x.csDoc&&!isRet(x)});if(!list.length)return;
+    var rows=list.map(function(x,i){var cer=x.product==='ceramic',cem=x.product==='cement';
+      var q=cer?'พาเลทเปล่าที่ตีกลับ (ตัว)':cem?'พีสลิงคืนคลัง (อัน)':'';
+      return '<div class="full" style="margin:0 0 4px"><b>'+esc(x.plate)+'</b> <span class="muted">'+fmtDate(x.date)+' · '+esc(pName(x))+' · '+esc(x.transportDoc||'')+'</span></div>'+
+        (q?fld(q,'n'+i,{type:'number',min:0,step:1,full:1,req:1,ph:'ไม่มีให้ใส่ 0'}):'<p class="hint full" style="margin:0 0 6px">สินค้านี้ไม่ต้องระบุอุปกรณ์ที่ตีกลับ</p>')}).join('');
+    openModal('รับคืนเอกสาร '+(list.length>1?list.length+' เที่ยว':''),rows+'<p class="hint full">ผู้รับคืน '+esc(user.name)+' · วันเวลาตามระบบตอนกดบันทึก</p>',{submit:'บันทึกรับคืน',
+      onSubmit:function(f){var out=[];
+        for(var i=0;i<list.length;i++){var x=list[i],el=f.elements['n'+i],ex={};
+          if(el){var v=String(el.value).trim();if(v===''||!/^\d+$/.test(v))return 'ระบุจำนวนที่ตีกลับของรถ '+x.plate+' เป็นเลขจำนวนเต็ม (ไม่มีให้ใส่ 0)';
+            ex[x.product==='ceramic'?'palletsBack':'slingsBack']=parseInt(v,10)}
+          out.push([x.id,ex])}
+        return out.reduce(function(p,o){return p.then(function(){return retWrite(o[0],o[1])})},Promise.resolve()).then(function(){if(done)done()})}})}
 function vDispatch(host){
   F.dm=F.dm||'today';F.dp=F.dp||'all';F.dt=F.dt||'all';F.dr=F.dr||'all';F.dq=F.dq||'';
   host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: รายการจ่ายตามวันที่จ่าย (วันนี้ก่อน เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'</div>'+
@@ -958,10 +973,10 @@ function vDispatch(host){
       else if(a==='import')importDialog('dispatches');
       else if(a==='edit'&&r){if(P.editDisp(user,r))form(r);else openModal('แก้ไขไม่ได้','<p class="full" style="margin:0">รายการนี้มีเลขที่ CRS แล้ว ผู้บันทึกแก้ไขไม่ได้ ติดต่อผู้ดูแลระบบ</p>',{submit:'ตกลง'})}
       else if(a==='del1'&&r&&P.del(user))confirmModal('ลบรายการจ่ายสินค้าของรถ '+r.plate+' วันที่ '+fmtDate(r.date)+' ? การลบย้อนกลับไม่ได้','ลบรายการ',function(){return db.doc('dispatches/'+id).delete()});
-      else if(a==='ret1'&&r&&r.csDoc)retWrite(id).catch(failModal);
-      else if(a==='unret'&&r)confirmModal('ยกเลิกการรับคืนเอกสารของรถ '+r.plate+' วันที่ '+fmtDate(r.date)+' ?','ยกเลิกรับคืน',function(){return db.doc('dispatches/'+id).update({docReturnedAt:'',docReturnedBy:'',docReturnedById:'',docReceivedDate:'',docReceivedAt:'',docReceivedBy:''})});
+      else if(a==='ret1'&&r&&r.csDoc)retForm([id]);
+      else if(a==='unret'&&r)confirmModal('ยกเลิกการรับคืนเอกสารของรถ '+r.plate+' วันที่ '+fmtDate(r.date)+' ?','ยกเลิกรับคืน',function(){return db.doc('dispatches/'+id).update({docReturnedAt:'',docReturnedBy:'',docReturnedById:'',docReceivedDate:'',docReceivedAt:'',docReceivedBy:'',palletsBack:'',slingsBack:''})});
       else if(a==='retsel'){var ids=selKeys(S.dispatches).filter(function(k){var x=byId(S.dispatches,k);return x.csDoc&&!isRet(x)});if(!ids.length)return;
-        confirmModal('บันทึกรับคืนเอกสาร '+ids.length+' เที่ยว ผู้รับคืนคือ '+user.name+' วันเวลาตามระบบตอนกดยืนยัน','บันทึกรับคืน',function(){return ids.reduce(function(p,i){return p.then(function(){return retWrite(i)})},Promise.resolve()).then(function(){sel={}})},true)}
+        retForm(ids,function(){sel={}})}
       else if(a==='clear'){sel={};update()}
       else if(a==='delsel'){var ids2=selKeys(S.dispatches);confirmModal('ลบรายการจ่ายสินค้า '+ids2.length+' รายการ การลบย้อนกลับไม่ได้','ลบ '+ids2.length+' รายการ',function(){return Promise.all(ids2.map(function(i){return db.doc('dispatches/'+i).delete()})).then(function(){sel={}})})}}};
 }
@@ -1844,7 +1859,7 @@ function vStock(host,mode){
     '<label>ตั้งแต่วันที่<input type="date" id="sf"></label><label>ถึงวันที่<input type="date" id="st"></label>'+(mode==='move'?'<label>สินค้า / ประเภท<select id="si"></select></label>':'');
   host.innerHTML='<div class="vhead"><div><h1>'+T[0]+'</h1><p class="muted small">'+T[1]+'</p></div><div class="opts">'+
     '<button class="btn" data-act="csv">ส่งออก CSV</button><button class="btn" data-act="print">Print</button></div></div>'+
-    '<div class="filters">'+filt+'<span class="hint fh" id="sh"></span></div><div id="vbody" class="panel"></div>'+(mode==='balance'?'<div class="panel" style="margin-top:14px"><header><h3>ประวัติยอดยกมาและการปรับปรุง</h3></header>'+(adm?'<div class="addbar" style="margin:0;padding:0 16px 12px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="open">ตั้งต้นยอดยกมา</button><button class="btn primary" data-act="adj">ปรับปรุงยอดคงเหลือ</button></div>':'')+'<div class="tablewrap" id="hist"></div></div><p class="note">ระบบนับเฉพาะรายการรับเข้าและจ่ายออกตั้งแต่วันที่ของยอดยกมาเป็นต้นไป · เซรามิกและสินค้าอื่นนับตามน้ำหนักต่อเที่ยว (ถ้าไม่ระบุใช้ค่าเฉลี่ยที่ตั้งไว้) · เที่ยวปูนที่มีหลายประเภทนับ 1 เที่ยวในแต่ละประเภท แต่ยอดรวมนับเที่ยวละ 1 ครั้ง</p>':'');
+    '<div class="filters">'+filt+'<span class="hint fh" id="sh"></span></div><div id="vbody" class="panel"></div>'+(mode==='balance'?'<div class="panel" style="margin-top:14px"><header><h3>ประวัติยอดยกมาและการปรับปรุง</h3></header>'+(adm?'<div class="addbar" style="margin:0;padding:0 16px 12px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="open">ตั้งต้นยอดยกมา</button><button class="btn primary" data-act="adj">ปรับปรุงยอดคงเหลือ</button></div>':'')+'<div class="tablewrap" id="hist"></div></div><div class="panel" style="margin-top:14px" id="gearp"></div><p class="note">ระบบนับเฉพาะรายการรับเข้าและจ่ายออกตั้งแต่วันที่ของยอดยกมาเป็นต้นไป · เซรามิกและสินค้าอื่นนับตามน้ำหนักต่อเที่ยว (ถ้าไม่ระบุใช้ค่าเฉลี่ยที่ตั้งไว้) · เที่ยวปูนที่มีหลายประเภทนับ 1 เที่ยวในแต่ละประเภท แต่ยอดรวมนับเที่ยวละ 1 ครั้ง</p>':'');
   function hint(){var h=$('#sh');if(!h)return;h.textContent=mode==='balance'?'= '+fmtDate(st.asOf):'= '+fmtDate(st.from)+' ถึง '+fmtDate(st.to)}
   function range(){var f=st.from,t=st.to;if(f>t){var x=f;f=t;t=x}return [f,t]}
   function update(){
@@ -1861,6 +1876,7 @@ function vStock(host,mode){
       var hp=paged('hist',hs);
       $('#hist').innerHTML='<table><thead><tr><th>วันที่</th><th>รายการ</th><th>สินค้า / ประเภท</th><th class="num">จำนวน (ตัน)</th><th>เหตุผล / หมายเหตุ</th><th>ผู้บันทึก</th><th>วันที่ในระบบ</th><th></th></tr></thead><tbody>'+
         (hs.length?hp.view.map(function(h){return '<tr><td>'+fmtDate(h.date)+'</td><td><span class="chip '+(h.kind==='ยอดยกมา'?'ok':'warn')+'">'+h.kind+'</span></td><td>'+esc(keyFull(h.key))+'</td><td class="num">'+(h.kind==='ปรับปรุง'&&h.q>0?'+':'')+nf(r2(h.q))+'</td><td class="wrapc">'+esc(h.note)+'</td><td>'+esc(h.by||'–')+'</td><td class="small">'+fmtTs(h.at)+'</td><td class="actions">'+(adm?'<button class="btn sm danger" data-act="hdel" data-col="'+h.col+'" data-id="'+h.id+'">ลบ</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="8"><div class="empty">ยังไม่มียอดยกมาหรือรายการปรับปรุง'+(adm?' กด “ตั้งต้นยอดยกมา” เพื่อเริ่ม':'')+'</div></td></tr>')+'</tbody></table>'+hp.pager;
+      gearPanel();
     }else if(mode==='report'){
       var rg=range();var res2=stockCalc(mv,rg[0],rg[1]);
       $('#vbody').innerHTML=stockTable(res2,items,true,'ยอดยกมาต้นช่วง','คงเหลือปลายช่วง');
@@ -1888,6 +1904,25 @@ function vStock(host,mode){
         csv:[['วันที่','เวลา','รายการ','สินค้า','ประเภท','อ้างอิง','รับเข้า(ตัน)','จ่ายออก(ตัน)','คงเหลือ(ตัน)']].concat(L.map(function(l){return [l.date,l.time||'',KL[l.kind][0],l.key.indexOf('c:')===0?SHORT.cement:keyLabel(l.key),l.key.indexOf('c:')===0?keyLabel(l.key):'',l.ref||'',l.inq?r2(l.inq):'',l.outq?r2(l.outq):'',r2(l.bal)]}))};
     }
   }
+  /* empty pallets (ceramic) waiting to go back to the factory, and P-slings (cement) returned to the warehouse */
+  function gearTotals(){var pal=0,sl=0;S.dispatches.forEach(function(r){if(r.product==='ceramic')pal+=+r.palletsBack||0;else if(r.product==='cement')sl+=+r.slingsBack||0});
+    var o=S.gearOut.reduce(function(a,g){return a+(+g.qty||0)},0);return {pal:pal,out:o,left:pal-o,sl:sl}}
+  var canGear=user.role==='admin'||user.role==='bow';
+  function gearPanel(){var h=$('#gearp');if(!h)return;var t=gearTotals();
+    var gs=S.gearOut.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.at).localeCompare(String(a.at))});var gp=paged('gear',gs);
+    h.innerHTML='<header><h3>พาเลทเปล่าและพีสลิง</h3></header>'+
+      '<div class="tablewrap"><table><thead><tr><th>รายการ</th><th class="num">รับกลับจากการขนส่ง</th><th class="num">ส่งคืนโรงงานแล้ว</th><th class="num">คงเหลือ</th></tr></thead><tbody>'+
+      '<tr><td>พาเลทเปล่า (เซรามิก) รอส่งคืนโรงงาน · ตัว</td><td class="num">'+nf(t.pal)+'</td><td class="num">'+nf(t.out)+'</td><td class="num"><b'+(t.left<0?' style="color:var(--bad,#c0392b)"':'')+'>'+nf(t.left)+'</b></td></tr>'+
+      '<tr><td>พีสลิง (ปูนซีเมนต์ถุง) คืนคลัง · อัน</td><td class="num">'+nf(t.sl)+'</td><td class="num">–</td><td class="num"><b>'+nf(t.sl)+'</b></td></tr></tbody></table></div>'+
+      (canGear?'<div class="addbar" style="margin:0;padding:12px 16px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="gearout">บันทึกส่งพาเลทคืนโรงงาน</button></div>':'')+
+      '<div class="tablewrap"><table><thead><tr><th>วันที่ส่งคืน</th><th class="num">พาเลทเปล่า (ตัว)</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th>วันที่ในระบบ</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+
+      (gs.length?gp.view.map(function(g){return '<tr><td>'+fmtDate(g.date)+'</td><td class="num">'+nf(+g.qty||0)+'</td><td class="wrapc">'+esc(g.note||'')+'</td><td>'+esc(g.by||'–')+'</td><td>'+fmtTs(g.at)+'</td>'+(adm?'<td class="actions"><button class="btn sm danger" data-act="hdel" data-col="gearOut" data-id="'+g.id+'">ลบ</button></td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(adm?6:5)+'" class="empty">ยังไม่มีการส่งพาเลทคืนโรงงาน</td></tr>')+'</tbody></table></div>'+gp.pager}
+  function gearForm(){var t=gearTotals();
+    openModal('บันทึกส่งพาเลทคืนโรงงาน',fld('วันที่ส่งคืน','date',{type:'date',value:todayISO(),req:1})+fld('จำนวนพาเลทเปล่า (ตัว)','qty',{type:'number',min:1,step:1,req:1,full:1})+
+      '<div class="f full"><span>หมายเหตุ</span><input name="note" id="f_note" autocomplete="off"></div><p class="hint full">พาเลทเปล่ารอส่งคืนโรงงานคงเหลือ '+nf(t.left)+' ตัว</p>',
+      {onSubmit:function(f){var e=f.elements;var v=String(e.qty.value).trim();if(!e.date.value)return 'เลือกวันที่ส่งคืน';if(!/^\d+$/.test(v)||+v<1)return 'ระบุจำนวนพาเลทเป็นเลขจำนวนเต็มตั้งแต่ 1';
+        if(+v>gearTotals().left)return 'จำนวนที่ส่งคืนเกินพาเลทเปล่าคงเหลือ ('+nf(gearTotals().left)+' ตัว)';
+        return db.collection('gearOut').add({date:e.date.value,qty:parseInt(v,10),note:e.note.value.trim(),by:user.name,byId:user.id,at:new Date().toISOString()})}})}
   function itemOpts(){return stockItems(stockMoves()).map(function(i){return '<option value="'+esc(i.key)+'">'+esc(keyFull(i.key))+'</option>'}).join('')}
   function openForm(){
     openModal('ตั้งต้นยอดยกมา',selFld('สินค้า / ประเภท','skey',itemOpts(),{full:1,req:1})+fld('ยอดยกมา ณ วันที่ (นับตั้งแต่ต้นวัน)','date',{type:'date',value:todayISO(),req:1})+fld('จำนวน (ตัน)','qty',{type:'number',step:'0.01',min:0,req:1})+
@@ -1918,7 +1953,7 @@ function vStock(host,mode){
       if(t.id==='sa'){if(t.value)st.asOf=t.value}else if(t.id==='sf'){if(t.value)st.from=t.value}else if(t.id==='st'){if(t.value)st.to=t.value}else if(t.id==='si')st.item=t.value;else return;
       update()},
     act:function(a,t){
-      if(a==='open'&&adm)openForm();else if(a==='adj'&&adm)adjForm();
+      if(a==='open'&&adm)openForm();else if(a==='adj'&&adm)adjForm();else if(a==='gearout'&&canGear)gearForm();
       else if(a==='csv'&&cur)saveCsv(cur.name+'.csv',cur.csv);
       else if(a==='print'&&cur)printDoc(cur.title,cur.sub);
       else if(a==='hdel'&&adm){var col=t.dataset.col,id=t.dataset.id;confirmModal('ลบรายการนี้ออกจากประวัติ ยอดคงเหลือจะถูกคำนวณใหม่','ลบ',function(){return db.doc(col+'/'+id).delete()})}}};
