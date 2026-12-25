@@ -988,7 +988,7 @@ function vDispatch(host){
     var isC=!rec.product||rec.product==='cement';
     var rateInit=rec.rate!=null?rec.rate:(isC&&rec.freight>0&&rec.weight>0?Math.round(rec.freight/rec.weight*100)/100:'');
     var body=fld('วันที่จ่ายสินค้า','date',{type:'date',value:rec.date||todayISO(),req:1}).replace('type="date"','type="date" max="'+todayISO()+'"')+fld('เวลา (24 ชม.) เช่น 13.15','time',{value:rec.id?String(rec.time||'').replace(':','.'):nowTime(),ph:'13.15'})+
-      '<label class="f full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="other" id="f_other"'+(rec.otherCarrier?' checked':'')+' style="width:auto"><span>จ่ายสินค้าโดยรถขนส่งอื่น / ลูกค้ามารับเอง (ไม่ใช่รถร่วม · ตัดสต็อกตามน้ำหนักอย่างเดียว ไม่มีค่าขนส่ง ไม่ต้องบันทึก CRS รับคืนเอกสาร หรืออนุมัติ)</span></label>'+
+      '<label class="f full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="other" id="f_other"'+(rec.otherCarrier?' checked':'')+' style="width:auto"><span>จ่ายสินค้าโดยไม่ผ่านรถร่วม</span></label>'+
       jt(selFld('รถร่วม (ทะเบียน · คนขับ)','truck','<option value="">เลือกรถร่วม</option>'+tr.map(function(t){return '<option value="'+t.id+'"'+(t.id===rec.truckId?' selected':'')+'>'+esc(t.plate)+' · '+esc(t.driver||'')+'</option>'}).join(''),{req:1,full:1}))+
       productRadio(rec.product||'cement',rec.productName)+'<span class="hint full">รถร่วม 1 คัน บรรทุกรวมไม่เกิน '+MAX_OUT+' ตัน ต่อรายการ</span>'+
       '<div class="contents" data-for="cement">'+itemsEditor(legacyItems(rec),rec.weight!=null?rec.weight:cfg().cementWeight)+
@@ -997,7 +997,7 @@ function vDispatch(host){
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:!isC?rec.weight:'',req:1})+
         jt(fld('ค่าขนส่งเหมา (บาท/เที่ยว)','freight',{type:'number',step:'0.01',min:0,value:!isC?rec.freight:'',req:1}))+'<span class="hint full" data-jt="1" id="ohint"></span></div>'+
       jt(selFld('ต้นทาง-ปลายทาง','route',routeOpts,{full:1,req:1}))+(S.routes.some(isAct)?'':'<span class="hint full">ยังไม่มีต้นทาง-ปลายทางที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าต้นทาง-ปลายทาง</span>')+
-      fld('Shipment','transportDoc',{value:rec.transportDoc,req:1})+fld('ใบจ่ายสินค้า','dispatchDoc',{value:rec.dispatchDoc,req:1})+
+      jt(fld('Shipment','transportDoc',{value:rec.transportDoc,req:1}))+fld('ใบจ่ายสินค้า','dispatchDoc',{value:rec.dispatchDoc,req:1})+
       '<div class="contents" data-for="cement" data-jt="1">'+selFld('ในนามลูกค้า (เฉพาะปูนซีเมนต์)','customer',custOpts(rec.customer),{full:1,req:1})+(S.customers.some(isAct)?'':'<span class="hint full">ยังไม่มีรายชื่อลูกค้าที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าในนามลูกค้า</span>')+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
       '<p class="hint full">'+(rec.id?'บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt):'ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ')+'</p>';
@@ -1011,7 +1011,9 @@ function vDispatch(host){
         cf.addEventListener('input',function(){cf.dataset.dirty='1';calc()});
         bindProduct(f,'out',rec);bindItems(f,cfg().cementWeight,calc);f.elements.rate.addEventListener('input',calc);calc();
         var ox=f.elements.other,rl=f.elements.remark.parentNode.firstChild;function tog(){var on=ox.checked;f.querySelectorAll('[data-jt]').forEach(function(el){el.style.display=on?'none':''});
-          rl.textContent=on?'หมายเหตุ (ระบุทะเบียนรถขนส่งอื่น/ผู้มารับ) *':'หมายเหตุ'}
+          rl.textContent=on?'หมายเหตุ (ระบุทะเบียนรถขนส่งอื่น/ผู้มารับ) *':'หมายเหตุ';
+          var cr=f.querySelector('input[name=product][value=ceramic]');if(cr){cr.closest('label').style.display=on?'none':'';
+            if(on&&cr.checked){var ce=f.querySelector('input[name=product][value=cement]');ce.checked=true;ce.dispatchEvent(new Event('change',{bubbles:true}))}}}
         ox.addEventListener('change',tog);tog()},
       onSubmit:function(f){
         var e=f.elements;var oc=!!e.other.checked;var t=oc?null:byId(S.trucks,e.truck.value);
@@ -1019,13 +1021,13 @@ function vDispatch(host){
         if(oc&&!e.remark.value.trim())return {focus:'f_remark',msg:'ระบุทะเบียนรถขนส่งอื่น/ผู้มารับในช่องหมายเหตุก่อนบันทึก'};
         if(!e.date.value)return 'เลือกวันที่จ่ายสินค้า';
         if(e.date.value>todayISO())return {focus:'f_date',msg:'ลงวันที่จ่ายสินค้าล่วงหน้าไม่ได้'};
-        if(!e.transportDoc.value.trim())return 'กรอกเลข Shipmentก่อนบันทึก';
+        if(!oc&&!e.transportDoc.value.trim())return 'กรอกเลข Shipmentก่อนบันทึก';
         if(!e.dispatchDoc.value.trim())return 'กรอกเลขใบจ่ายสินค้าก่อนบันทึก';
-        if(docTaken(S.dispatches,'transportDoc',e.transportDoc.value,rec.id))return 'เลข Shipment “'+e.transportDoc.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
+        if(!oc&&docTaken(S.dispatches,'transportDoc',e.transportDoc.value,rec.id))return 'เลข Shipment “'+e.transportDoc.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
         if(docTaken(S.dispatches,'dispatchDoc',e.dispatchDoc.value,rec.id))return 'เลขใบจ่ายสินค้า “'+e.dispatchDoc.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var route=oc?'':e.route.value;if(!oc&&S.routes.some(isAct)&&!route)return {focus:'f_route'};
-        var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
+        var prod=e.product.value;if(oc&&prod==='ceramic')return 'จ่ายสินค้าโดยไม่ผ่านรถร่วม จ่ายสินค้าเซรามิกไม่ได้';var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
         if(!oc&&wt.weight>MAX_OUT+0.0001)return 'น้ำหนักรวมต่อเที่ยวต้องไม่เกิน '+MAX_OUT+' ตัน (รถร่วม 1 คัน) ตอนนี้ '+nf(wt.weight)+' ตัน';
         var rate=null,freight=null,customer='';
         if(oc){}
@@ -1038,7 +1040,7 @@ function vDispatch(host){
           customer=e.customer.value;if(S.customers.some(isAct)&&!customer)return {focus:'f_customer'};
         }else{if(e.freight.value==='')return {focus:'f_freight',msg:'กรอกค่าขนส่งเหมา (บาท/เที่ยว) ก่อนบันทึก'};freight=parseFloat(e.freight.value);if(!(freight>0))return 'ค่าขนส่งต้องมากกว่า 0'}
         var o=Object.assign({date:e.date.value,time:tm,otherCarrier:oc,truckId:oc?'':t.id,plate:oc?'รถขนส่งอื่น':t.plate,driver:oc?'':(t.driver||''),product:prod,productName:pOf(prod,rec.productName).name,trips:1,route:route,rate:rate,freight:freight,customer:customer,
-          transportDoc:e.transportDoc.value.trim(),dispatchDoc:e.dispatchDoc.value.trim(),remark:e.remark.value.trim()},wt);
+          transportDoc:oc?'':e.transportDoc.value.trim(),dispatchDoc:e.dispatchDoc.value.trim(),remark:e.remark.value.trim()},wt);
         return rec.id?db.doc('dispatches/'+rec.id).update(withEditLog('dispatches',rec,o)):db.collection('dispatches').add(Object.assign(o,stamp()));
       }});
   }
@@ -1750,12 +1752,12 @@ function settle(month,forceId){
     if(dd.gps==null||dd.gps==='')m.gps=t.gpsFee!=null&&t.gpsFee!==''?+t.gpsFee:c.gps;m.note=dd.note||'';
     m.savBefore=Math.round(((+t.savingsOpen||0)+savIn(k,month)-savOut(k,nextMon(month)))*100)/100;m.savRoom=Math.max(0,Math.round((c.savingsCap-m.savBefore)*100)/100);m.savFull=m.savRoom<=0;
     m.savings=(dd.savings==null||dd.savings==='')?Math.min(c.savingsDefault,m.savRoom):Math.min(+dd.savings||0,m.savRoom);
-    m.savAfter=Math.round((m.savBefore+m.savings)*100)/100;m.doc=byId(S.payDocs,month+'_'+k);
+    m.savAfter=Math.round((m.savBefore+m.savings)*100)/100;var pd0=byId(S.payDocs,month+'_'+k);m.cancelled=pd0&&pd0.status==='cancelled'?pd0:null;m.doc=m.cancelled?null:pd0;m.canPay=m.trips>0&&m.pendingN===0;
     m.ded=DEDIN.reduce(function(a,q){return a+m[q]},0);m.net=m.sub-m.ded;
     return m}).sort(function(a,b){return a.plate.localeCompare(b.plate,'th')});
 }
 function vRepPay(host){
-  F.pay=F.pay||{month:'latest',truck:'all'};var st=F.pay;var curR=null;
+  F.pay=F.pay||{month:'latest',truck:'all'};var st=F.pay;st.truck='all';var curR=null;
   function month(){return st.month==='latest'?monthsOf(S.dispatches)[0]:st.month}
   host.innerHTML='<div class="vhead"><div><h1>รายงานจ่ายค่าขนส่งรถร่วม</h1><p class="muted small">เลือกทะเบียนรถร่วมเพื่อดูเที่ยวงานแต่ละรายการตามวันที่จ่ายสินค้า แล้วสรุปค่าขนส่ง หักค่าดำเนินการ และหัก รายการค่าใช้จ่ายอื่นๆ เหลือเป็นยอดที่ต้องจ่าย นับเฉพาะเที่ยวที่ตรวจสอบและอนุมัติแล้ว</p></div><div class="opts"><button class="btn" data-act="csv">ส่งออก CSV</button><button class="btn" data-act="print">Print</button></div></div>'+
   '<div class="filters"><label>เดือน<select id="pm"></select></label><label>ทะเบียนรถร่วม<select id="pt"></select></label></div><div id="vbody"></div>';
@@ -1768,13 +1770,12 @@ function vRepPay(host){
       h+='<tr><td><b>'+esc(r.plate)+'</b><span class="sub">'+esc(r.driver)+'</span></td><td class="num">'+r.trips+'<span class="sub nw">'+esc(tripsLine(r.tally))+'</span></td>'+
       '<td class="num">'+baht(r.gross)+(r.pendingN?'<span class="sub">รออนุมัติ '+r.pendingN+' เที่ยว</span>':'')+'</td><td class="num">'+baht(r.fee)+'</td><td class="num"><b>'+baht(r.pay)+'</b></td><td class="num">'+baht(r.load)+(r.loadN?'<span class="sub nw">'+r.loadN+' รายการ</span>':'')+'</td><td class="num"><b>'+baht(r.sub)+'</b></td>'+
       DEDS.map(function(d){return '<td class="num">'+baht(r[d[0]])+(d[0]==='savings'?'<span class="sub nw">สะสม '+baht(r.savAfter)+'</span>':'')+'</td>'}).join('')+
-      '<td class="num net'+(r.net<0?' neg':'')+'">'+baht(r.net)+'</td><td>'+docChip(r)+'</td><td class="actions"><button class="btn sm" data-act="open" data-id="'+r.id+'">ดูเที่ยวงาน</button></td></tr>'});
+      '<td class="num net'+(r.net<0?' neg':'')+'">'+baht(r.net)+'</td><td>'+docChip(r)+'</td><td class="actions"><button class="btn sm" data-act="open" data-id="'+r.id+'">ตรวจสอบ</button></td></tr>'});
     h+='</tbody>'+(rows.length?'<tfoot><tr><td>รวม '+rows.length+' คัน</td><td class="num">'+T.trips+'</td><td class="num">'+baht(T.gross)+'</td><td class="num">'+baht(T.fee)+'</td><td class="num">'+baht(T.pay)+'</td><td class="num">'+baht(T.load)+'</td><td class="num">'+baht(T.sub)+'</td>'+DEDS.map(function(d){return '<td class="num">'+baht(T[d[0]])+'</td>'}).join('')+'<td class="num">'+baht(T.net)+'</td><td></td><td></td></tr></tfoot>':'')+'</table></div></div>'+
-    (can&&rows.length?'<div style="margin:12px 0"><button class="btn primary" data-act="mkall">สร้างเอกสารการจ่ายรถร่วมทุกคัน ('+rows.filter(function(r){return !r.doc}).length+' คันที่ยังไม่มีเอกสาร)</button></div>':'')+
-    '<p class="note">เลือกทะเบียนรถร่วมด้านบนหรือกด “ดูเที่ยวงาน” เพื่อดูรายละเอียดแต่ละเที่ยวและกรอกรายการค่าใช้จ่ายอื่นๆ ที่หัก · นับเฉพาะเที่ยวที่อนุมัติแล้ว</p>';
+    '<p class="note">ต้องเข้าไปตรวจสอบรายการของรถแต่ละคัน (เลือกทะเบียนรถร่วมด้านบนหรือกด “ตรวจสอบ”) ตรวจเที่ยวงาน กรอกรายการค่าใช้จ่ายอื่นๆ ที่หัก แล้วกด “บันทึกเอกสารการจ่ายรถร่วม” ทีละคัน · นับเฉพาะเที่ยวที่อนุมัติแล้ว</p>';
     return h}
   function docStale(r){var d=r.doc;return !!d&&(Math.abs((+d.net||0)-r.net)>0.004||Math.abs((+d.gross||0)-r.gross)>0.004||Math.abs((+d.load||0)-r.load)>0.004||(+d.trips||0)!==r.trips)}
-  function docChip(r){if(!r.doc)return '<span class="chip off">ยังไม่ทำเอกสาร</span>';return '<b>'+esc(r.doc.docNo)+'</b>'+(docStale(r)?'<span class="sub"><span class="chip warn">ข้อมูลเปลี่ยนหลังทำเอกสาร</span></span>':'')}
+  function docChip(r){if(!r.doc)return r.cancelled?'<span class="chip bad">ยกเลิกแล้ว</span><span class="sub nw">'+esc(r.cancelled.docNo)+'</span>':'<span class="chip off">ยังไม่ทำเอกสาร</span>';return '<b>'+esc(r.doc.docNo)+'</b>'+(docStale(r)?'<span class="sub"><span class="chip warn">ข้อมูลเปลี่ยนหลังทำเอกสาร</span></span>':'')}
   function detail(r,m,c){
     var all=ascRecs(r.list);
     var body=all.map(function(d){var ap=!!d.approved;var fr=+d.freight||0;var fee=fr*c.fee/100;
@@ -1811,13 +1812,19 @@ function vRepPay(host){
   function savTxt(r,v){var cap=cfg().savingsCap;v=Math.min(+v||0,r.savRoom);
     if(r.savFull)return 'มีเงินสะสม '+baht(r.savBefore)+' บาท ครบ '+baht(cap)+' บาทแล้ว ไม่สามารถหักเงินสะสมเพิ่มได้';
     return 'มีเงินสะสม '+baht(r.savBefore)+' บาท · หักเดือนนี้แล้วเป็น '+baht(r.savBefore+v)+' / '+baht(cap)+' บาท (หักได้อีกไม่เกิน '+baht(r.savRoom)+')'}
+  function payBlock(r){return r.trips===0&&r.pendingN===0?'ยังไม่มีเที่ยวงานที่อนุมัติของรถคันนี้ในเดือนนี้':'ยังมี '+r.pendingN+' เที่ยวที่ยังไม่อนุมัติ (ต้องอนุมัติครบทุกเที่ยวก่อน)'}
+  function cancelHist(d){var h=(d&&d.cancelHistory)||[];if(!h.length)return '';return '<div class="muted small" style="margin-top:10px">ประวัติการยกเลิกเอกสารเดิม: '+h.map(function(x){return esc(x.docNo)+' (ยกเลิกโดย '+esc(x.by||'–')+' '+fmtTs(x.at)+' · '+esc(x.reason||'–')+')'}).join(' · ')+'</div>'}
   function docPanel(r,m){
     var h='<div class="panel pad" style="margin-top:14px"><h3 style="margin:0 0 6px">เอกสารการจ่ายรถร่วม '+fmtMonth(m)+'</h3>';
     if(r.doc){var d=r.doc;h+='<p style="margin:0 0 6px"><b>เลขที่ '+esc(d.docNo)+'</b> · ทำโดย '+esc(d.createdBy||'–')+' เมื่อ '+fmtTs(d.createdAt)+(d.updatedAt&&d.updatedAt!==d.createdAt?' · ปรับปรุงล่าสุดโดย '+esc(d.updatedBy||'–')+' เมื่อ '+fmtTs(d.updatedAt):'')+'</p>'+
       '<p class="muted small" style="margin:0 0 8px">ยอดในเอกสาร: ค่าขนส่งรวม '+baht(d.gross)+' · หัก รายการค่าใช้จ่ายอื่นๆ '+baht(d.ded)+' · คงเหลือที่ต้องจ่าย <b>'+baht(d.net)+'</b></p>'+
       (docStale(r)?'<p class="err" style="padding:0;margin:0 0 8px">ตัวเลขปัจจุบันเปลี่ยนไปจากเอกสาร (คงเหลือตอนนี้ '+baht(r.net)+') กด “ปรับปรุงเอกสาร” เพื่อบันทึกตามยอดล่าสุด</p>':'')+
-      (can?'<button class="btn" data-act="mkdoc" data-id="'+r.id+'">ปรับปรุงเอกสารตามยอดล่าสุด</button>':'')}
-    else h+='<p class="muted small" style="margin:0 0 8px">ยังไม่ได้ทำเอกสารการจ่ายของรถคันนี้ในเดือนนี้ เมื่อกดบันทึก ระบบเก็บยอดทั้งหมดไว้เป็นเอกสาร พร้อมเลขที่เอกสาร และบันทึกยอดหักเงินสะสมเข้าประวัติ</p>'+(can?'<button class="btn primary" data-act="mkdoc" data-id="'+r.id+'">บันทึกเอกสารการจ่ายรถร่วม</button>':'');
+      (can?'<div class="opts">'+(r.canPay?'<button class="btn" data-act="mkdoc" data-id="'+r.id+'">ปรับปรุงเอกสารตามยอดล่าสุด</button>':'')+'<button class="btn danger" data-act="cancelpay" data-id="'+r.id+'">ยกเลิกเอกสารการจ่าย</button></div>':'')+
+      (can&&!r.canPay?'<p class="err" style="padding:0;margin:8px 0 0">'+payBlock(r)+' จึงปรับปรุงเอกสารไม่ได้ (ยกเลิกเอกสารได้)</p>':'')+
+      cancelHist(r.doc)}
+    else{h+=(r.cancelled?'<p style="margin:0 0 8px"><span class="chip bad">ยกเลิกแล้ว</span> เอกสารเลขที่ <b>'+esc(r.cancelled.docNo)+'</b> ยกเลิกโดย '+esc(r.cancelled.cancelledBy||'–')+' เมื่อ '+fmtTs(r.cancelled.cancelledAt)+' · เหตุผล: '+esc(r.cancelled.cancelReason||'–')+'</p>':'')+
+      '<p class="muted small" style="margin:0 0 8px">ตรวจสอบเที่ยวงานและกรอกรายการค่าใช้จ่ายอื่นๆ ของรถคันนี้ให้ครบ แล้วกดบันทึก ระบบเก็บยอดทั้งหมดไว้เป็นเอกสาร พร้อมเลขที่เอกสาร ทำได้เมื่อเที่ยวงานของรถคันนี้ในเดือนนี้อนุมัติครบทุกเที่ยว</p>'+
+      (can?(r.canPay?'<button class="btn primary" data-act="mkdoc" data-id="'+r.id+'">บันทึกเอกสารการจ่ายรถร่วม</button>':'<p class="err" style="padding:0;margin:0">'+payBlock(r)+' จึงบันทึกไม่ได้</p><button class="btn primary" disabled>บันทึกเอกสารการจ่ายรถร่วม</button>'):'')+cancelHist(r.cancelled)}
     return h+'</div>'}
   function update(){
     var m=month();var c=cfg();$('#pm').innerHTML=monthOpts(S.dispatches,m,false);$('#pm').value=m;
@@ -1858,6 +1865,7 @@ function vRepPay(host){
   function buildDoc(r,m,c,old,no){var now=new Date().toISOString();var o={month:m,truckId:r.id,plate:r.plate,driver:r.driver,bank:r.t.bank||'',account:r.t.account||'',docNo:old?old.docNo:no,
       trips:r.trips,tripsText:tripsLine(r.tally),tripIds:r.use.map(function(d){return d.id}),gross:r.gross,feePct:c.fee,fee:r.fee,pay:r.pay,load:r.load,loadN:r.loadN,sub:r.sub,ded:r.ded,net:r.net,note:r.note||'',
       savBefore:r.savBefore,savAfter:r.savAfter,pendingN:r.pendingN,createdBy:old?old.createdBy:user.name,createdById:old?old.createdById:user.id,createdAt:old?old.createdAt:now,updatedBy:user.name,updatedAt:now,rev:(old&&old.rev||0)+1};
+    var hist=old?(old.cancelHistory||[]):(r.cancelled?(r.cancelled.cancelHistory||[]).concat([{docNo:r.cancelled.docNo,by:r.cancelled.cancelledBy,at:r.cancelled.cancelledAt,reason:r.cancelled.cancelReason}]):[]);if(hist.length)o.cancelHistory=hist;
     DEDIN.forEach(function(q){o[q]=r[q]||0});return o}
   function makeDocs(list,m){var c=cfg();var base=docNoFor(m);var n=base.max;
     return list.reduce(function(p,r){return p.then(function(){var old=r.doc||null;var no=old?null:base.pre+String(++n).padStart(3,'0');
@@ -1871,12 +1879,13 @@ function vRepPay(host){
     act:function(a,t){
       if(a==='open'){st.truck=t.dataset.id;update();window.scrollTo(0,0)}
       else if(a==='mkdoc'){var r0=curR;if(!r0||!can)return;var m0=month();
-        var go=function(){return makeDocs([r0],m0).then(update)};
-        if(r0.pendingN)confirmModal('รถ '+r0.plate+' ยังมี '+r0.pendingN+' เที่ยวที่ยังไม่อนุมัติ จะไม่นำมาคิดในเอกสารนี้ บันทึกเอกสารต่อหรือไม่?','บันทึกเอกสาร',go,true);
-        else go().catch(failModal)}
-      else if(a==='mkall'){if(!can)return;var m1=month();var todo=settle(m1).filter(function(x){return !x.doc});if(!todo.length)return;
-        var pn=todo.reduce(function(a,x){return a+x.pendingN},0);
-        confirmModal('สร้างเอกสารการจ่ายรถร่วมเดือน '+fmtMonth(m1)+' จำนวน '+todo.length+' คัน (คันที่มีเอกสารแล้วจะไม่ถูกแก้)'+(pn?' · มี '+pn+' เที่ยวที่ยังไม่อนุมัติจะไม่นำมาคิด':''),'สร้างเอกสาร '+todo.length+' คัน',function(){return makeDocs(todo,m1).then(update)},true)}
+        if(!r0.canPay){openModal('บันทึกเอกสารไม่ได้','<p class="full" style="margin:0">'+esc(payBlock(r0))+'</p>',{submit:'ตกลง'});return}
+        makeDocs([r0],m0).then(update).catch(failModal)}
+      else if(a==='cancelpay'){var r1=curR;if(!r1||!can||!r1.doc)return;var m2=month();
+        openModal('ยกเลิกเอกสารการจ่ายรถร่วม','<p class="full" style="margin:0">ยกเลิกเอกสารเลขที่ <b>'+esc(r1.doc.docNo)+'</b> ของรถ '+esc(r1.plate)+' · '+fmtMonth(m2)+' เลขที่เอกสารนี้จะไม่ถูกนำกลับมาใช้ และบันทึกใหม่ได้หลังตรวจสอบอีกครั้ง</p>'+
+          '<div class="f full"><span>เหตุผลที่ยกเลิก *</span><textarea name="why" id="f_why"></textarea></div>',{submit:'ยกเลิกเอกสาร',danger:true,
+          onSubmit:function(f){var why=f.elements.why.value.trim();if(!why)return {focus:'f_why',msg:'ระบุเหตุผลที่ยกเลิกเอกสาร'};
+            return db.doc('payDocs/'+m2+'_'+r1.id).update({status:'cancelled',cancelledBy:user.name,cancelledById:user.id,cancelledAt:new Date().toISOString(),cancelReason:why}).then(update)}})}
       else if(a==='csv'){var l=lines();if(l)saveCsv(l.name+'.csv',l.rows)}
       else if(a==='print'){var m=month();printDoc('รายงานจ่ายค่าขนส่งรถร่วม '+fmtMonth(m)+(curR?' '+curR.plate:''),curR?'รถ '+curR.plate+' · '+curR.driver:'ภาพรวมทุกคัน')}}};
 }
