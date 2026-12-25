@@ -226,6 +226,7 @@ input.csin{color:#0b5d2a;font-weight:700}
 .login .co2{margin:0 0 4px;color:var(--fg);font-size:min(1.5rem,5vw);font-weight:700;line-height:1.25;white-space:nowrap}
 .login h1{margin:0 0 10px;font-size:.95rem;font-weight:600;color:var(--muted)}
 .login .muted{font-size:.8rem}
+.addrow{display:flex;gap:8px;align-items:stretch}.addrow .addsel{flex:1 1 auto;min-width:0;display:block}.addrow .btn{flex:none;align-self:stretch;white-space:nowrap}.tsearch{margin:0 0 8px 12px}
 .login .lrem{font-size:.95rem;font-weight:600;margin-top:2px;cursor:pointer}.login .lrem input{width:18px;height:18px;flex:none}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .grid3 .panel.pad{min-width:0}
@@ -259,6 +260,10 @@ input.csin{color:#0b5d2a;font-weight:700}
 .who button{padding:5px 10px}
 .main{padding-top:18px}
 @media (max-width:860px){.who span{display:none}.nav{flex-wrap:nowrap;overflow-x:auto}.subbar{flex-wrap:nowrap;overflow-x:auto}.subbar button{flex:none}}
+.subbar button[aria-current="page"]{background:#fff;color:#0b2a63;font-weight:600}
+:root{--side:#0b2a63;--side-ink:#e8effc;--side-muted:#aebfe0;--side-active:#1b4393}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}}
+:root[data-theme="dark"]{--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -657,7 +662,7 @@ document.addEventListener('pointercancel',function(){ptr=false},true);
 document.addEventListener('focusout',function(){if(!skipped)return;setTimeout(function(){if(ptr){deferred=true;return}softUpdate()},50)});
 
 function buildShell(){
-  root.innerHTML='<div class="app"><aside class="side"><div class="brand">คลังสินค้าและรถร่วม <span class="co">UdonSiripisan Part.,Ltd.</span></div>'+
+  root.innerHTML='<div class="app"><aside class="side"><div class="brand">UdonSiripisan Part.,Ltd. <span class="co">คลังสินค้าและรถร่วม</span></div>'+
    '<nav class="nav" id="nav" aria-label="เมนูหลัก"></nav>'+
    '<div class="who"><div><b>'+esc(user.name)+'</b><span>'+esc(ROLE[user.role])+'</span></div><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button data-act="logout">ออกจากระบบ</button></div><div class="subbar" id="subnav"></div></aside>'+
    '<main class="main"><div class="banner" id="banner" hidden></div><div id="view"></div></main></div>';
@@ -788,7 +793,7 @@ function bindProduct(f,dir,rec){
 function stamp(){return {recordedById:user.id,recordedByName:user.name,recordedAt:new Date().toISOString()}}
 
 /* ---------- shared list pieces ---------- */
-var PG=10,pgAll=false;
+var PG=5,pgAll=false;
 /* at most 10 rows per page, with a dropdown to pick the page */
 function paged(key,rows){var total=rows.length,pages=Math.max(1,Math.ceil(total/PG));
   if(pgAll||total<=PG)return {view:rows,pager:''};
@@ -843,20 +848,20 @@ var C={
 function retDate(r){return isoLocalDate(r.docReturnedAt||r.docReceivedAt)||r.docReceivedDate||''}
 function retKey(r){return r.docReturnedAt||r.docReceivedAt||r.docReceivedDate||''}
 function ascDisp(l){return l.slice().sort(function(x,y){return (x.date||'').localeCompare(y.date||'')||(x.time||'').localeCompare(y.time||'')||(x.recordedAt||'').localeCompare(y.recordedAt||'')})}
-function matchQ(r,q){if(!q)return true;var h=[r.plate,r.driver,r.transportDoc,r.dispatchDoc,r.csDoc,r.invoiceNo,r.csByName,r.customer,r.route,r.remark,itemsText(r),pName(r)].join(' ').toLowerCase();return h.indexOf(q.toLowerCase())>=0}
+function matchQ(r,q){if(!q)return true;var h=[fmtDate(r.date),r.plate,r.driver,r.transportDoc,r.dispatchDoc,r.csDoc,r.invoiceNo,r.csByName,r.customer,r.route,r.remark,itemsText(r),pName(r)].join(' ').toLowerCase();return h.indexOf(q.toLowerCase())>=0}
 
 /* ---------- receipts ---------- */
 function vReceipts(host){
-  F.rm=F.rm||'today';F.rp=F.rp||'all';F.rq=F.rq||'';
-  host.innerHTML='<div class="vhead"><div><h1>รับสินค้าเข้าคลัง</h1><p class="muted small">บันทึกทุกเที่ยวที่รถนำสินค้าเข้ามาในคลัง แสดงรายการของวันนี้ก่อน เรียงจากเวลารับล่าสุด</p></div>'+'</div>'+
-  '<div class="filters"><label>ช่วงเวลา<select id="rm"></select></label><label>สินค้า<select id="rp"></select></label><label>ค้นหา<input id="rq" type="search" placeholder="เอกสาร ทะเบียน หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody" class="panel"></div>'+(P.add(user)?'<div class="addbar"><button class="btn primary" data-act="add">+ บันทึกรับสินค้า</button></div>':'');
+  F.rm='all';F.rp='all';F.rq=F.rq||'';
+  host.innerHTML='<div class="vhead"><div><h1>รับสินค้าเข้าคลัง</h1><p class="muted small">บันทึกทุกเที่ยวที่รถนำสินค้าเข้ามาในคลัง เรียงจากเวลารับล่าสุด ค้นหาด้วยเอกสาร ทะเบียน วันที่ หรือหมายเหตุ</p></div>'+'</div>'+
+  '<div class="filters"><label>ค้นหา<input id="rq" type="search" placeholder="เอกสาร ทะเบียน วันที่ หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody" class="panel"></div>'+(P.add(user)?'<div class="addbar"><button class="btn primary" data-act="add">+ บันทึกรับสินค้า</button></div>':'');
   $('#rq').value=F.rq;
   var canSel=P.del(user);
   function rows(){
     return sortRecs(S.receipts).filter(function(r){
       if(!inPeriod(r.date,F.rm))return false;
       if(F.rp!=='all'&&r.product!==F.rp)return false;
-      if(F.rq){var h=[r.motherPlate,r.trailerPlate,r.docNo,r.source,r.remark,itemsText(r),pName(r),r.recordedByName].join(' ').toLowerCase();if(h.indexOf(F.rq.toLowerCase())<0)return false}
+      if(F.rq){var h=[fmtDate(r.date),r.motherPlate,r.trailerPlate,r.docNo,r.source,r.remark,itemsText(r),pName(r),r.recordedByName].join(' ').toLowerCase();if(h.indexOf(F.rq.toLowerCase())<0)return false}
       return true})}
   var cols=[
     {h:'วันที่รับเข้า',f:function(r){return fmtDT(r.date,r.time)+'<span class="sub">'+esc(r.recordedByName||'–')+'</span>'}},
@@ -869,8 +874,6 @@ function vReceipts(host){
     {h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)+editLogHtml(r)}}];
   if(P.add(user))cols.push({h:'',cls:'actions',f:function(r){return P.editRcv(user,r)?'<button class="btn sm" data-act="edit" data-id="'+r.id+'">แก้ไข</button>':''}});
   function update(){
-    $('#rm').innerHTML=periodOpts(S.receipts,F.rm);$('#rm').value=F.rm;
-    $('#rp').innerHTML=prodFilterOpts(F.rp);$('#rp').value=F.rp;
     var list=rows();var live=selKeys(S.receipts);
     $('#bulk').innerHTML=live.length?'<div class="bulk"><b>เลือก '+live.length+' รายการ</b><button class="btn danger sm" data-act="delsel">ลบที่เลือก</button><button class="btn sm" data-act="clear">ล้างการเลือก</button></div>':'';
     var tons=list.reduce(function(a,r){return a+W(r,'in')},0);
@@ -950,13 +953,43 @@ function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docRet
             else{ex.loadFee=false;ex.loadFeeAmt=0;ex.loadFeeDoc=''}}
           out.push([x.id,ex])}
         return out.reduce(function(p,o){return p.then(function(){return retWrite(o[0],o[1])})},Promise.resolve()).then(function(){if(done)done()})}})}
+/* quick "+ เพิ่ม" for origin-destination / customer from the dispatch form */
+function canAddMaster(){return !!user&&(user.role==='admin'||user.role==='bow')}
+function addRow(html,kind){if(!canAddMaster())return html;
+  return html.replace(/(<select [\s\S]*?<\/select>)<\/label>$/,function(m,sel){return '<span class="addrow"><span class="addsel">'+sel+'</span><button type="button" class="btn sm" data-addmaster="'+kind+'">+ เพิ่ม</button></span></label>'})}
+function addMasterDialog(kind,f){
+  var T=kind==='routes'?{title:'เพิ่มต้นทาง-ปลายทางใหม่',lbl:'ต้นทาง-ปลายทาง',ph:'เช่น สระบุรี → อุดรธานี',sel:'route'}:{title:'เพิ่มรายชื่อลูกค้าใหม่',lbl:'ชื่อลูกค้า',ph:'ชื่อลูกค้า',sel:'customer'};
+  var old=$('.subscrim');if(old)old.remove();
+  var m=document.createElement('div');m.className='scrim subscrim';m.style.zIndex='60';
+  m.innerHTML='<form class="modal" novalidate role="dialog" aria-modal="true" style="width:min(420px,100%)"><header><h2>'+esc(T.title)+'</h2><button type="button" class="x" data-sclose aria-label="ปิด">×</button></header><div class="mbody"><label class="f full"><span>'+esc(T.lbl)+' *</span><input name="nm" id="am_nm" autocomplete="off" placeholder="'+esc(T.ph)+'"></label></div><p class="err" role="alert" hidden></p><footer><button type="button" class="btn" data-sclose>ยกเลิก</button><button type="submit" class="btn primary">บันทึก</button></footer></form>';
+  document.body.appendChild(m);
+  var fm=$('form',m),er=$('.err',m),inp=$('input',m);
+  function close(){m.remove()}
+  $$('[data-sclose]',m).forEach(function(b){b.addEventListener('click',close)});
+  m.addEventListener('mousedown',function(e){if(e.target===m)close()});
+  fm.addEventListener('submit',function(e){
+    e.preventDefault();e.stopPropagation();er.hidden=true;
+    var nm=inp.value.replace(/\s+/g,' ').trim();
+    if(!nm){er.textContent='กรอก'+T.lbl+'ก่อนบันทึก';er.hidden=false;inp.focus();return}
+    var dup=S[kind].filter(function(x){return String(x.name||'').replace(/\s+/g,' ').trim().toLowerCase()===nm.toLowerCase()})[0];
+    if(dup){er.textContent='“'+nm+'” มีในระบบแล้ว'+(isAct(dup)?'':' (ตั้งเป็นไม่ใช้งานอยู่ ให้ผู้ดูแลเปิดใช้งานที่เมนูตั้งค่า)')+' ไม่สามารถเพิ่มซ้ำได้';er.hidden=false;inp.focus();return}
+    var btn=$('button[type=submit]',m);btn.disabled=true;
+    var seq=S[kind].reduce(function(a,x){return Math.max(a,+x.seq||0)},0)+1;
+    Promise.resolve(db.collection(kind).add({name:nm,seq:seq,active:true})).then(function(){
+      var sel=f.elements[T.sel];
+      if(sel){var has=false;for(var i=0;i<sel.options.length;i++)if(sel.options[i].text===nm)has=true;
+        if(!has){var op=document.createElement('option');op.textContent=nm;sel.appendChild(op)}
+        sel.value=nm;sel.dispatchEvent(new Event('change',{bubbles:true}))}
+      close()
+    }).catch(function(){btn.disabled=false;er.textContent='เพิ่มไม่สำเร็จ ตรวจสอบสิทธิ์ของบัญชีและการเชื่อมต่อ แล้วลองอีกครั้ง';er.hidden=false});
+  });
+  inp.focus();
+}
 function vDispatch(host){
-  F.dm=F.dm||'today';F.dp=F.dp||'all';F.dt=F.dt||'all';F.dr=F.dr||'all';F.dq=F.dq||'';
-  host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: รายการจ่ายตามวันที่จ่าย (วันนี้ก่อน เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'</div>'+
-  '<div class="filters"><label>ช่วงเวลา<select id="dm"></select></label><label>รถร่วม<select id="dt"></select></label><label>สินค้า<select id="dp"></select></label>'+
-  '<label>สถานะเอกสาร (ตารางบน)<select id="dr"><option value="all">ทั้งหมด</option><option value="wait">รอรับคืนเอกสาร</option><option value="done">รับคืนเอกสารแล้ว</option></select></label>'+
-  '<label>ค้นหา<input id="dq" type="search" placeholder="เอกสาร ทะเบียน หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody"></div>';
-  $('#dr').value=F.dr;$('#dq').value=F.dq;
+  F.dm='all';F.dp='all';F.dt='all';F.dr='all';F.dq=F.dq||'';
+  host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: รายการจ่ายตามวันที่จ่าย (เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'</div>'+
+  '<div class="filters"><label>ค้นหา<input id="dq" type="search" placeholder="เอกสาร ทะเบียน วันที่ หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody"></div>';
+  $('#dq').value=F.dq;
   var canSel=P.del(user)||P.ret(user);
   function base(r){return (F.dt==='all'||r.truckId===F.dt)&&(F.dp==='all'||r.product===F.dp)&&matchQ(r,F.dq)}
   function rows(){return sortRecs(S.dispatches).filter(function(r){
@@ -975,8 +1008,6 @@ function vDispatch(host){
     C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
     {h:'',cls:'actions',f:function(r){return user.role==='admin'?'<button class="btn sm" data-act="unret" data-id="'+r.id+'">ยกเลิกรับคืน</button>':''}}];
   function update(){
-    $('#dm').innerHTML=periodOpts(S.dispatches,F.dm);$('#dm').value=F.dm;
-    $('#dt').innerHTML=truckFilterOpts(F.dt);$('#dt').value=F.dt;$('#dp').innerHTML=prodFilterOpts(F.dp);$('#dp').value=F.dp;
     var list=rows(),list2=retRows();var live=selKeys(S.dispatches);
     var ready=live.filter(function(k){var r=byId(S.dispatches,k);return r.csDoc&&!isRet(r)}).length;
     $('#bulk').innerHTML=live.length?'<div class="bulk"><b>เลือก '+live.length+' รายการ</b>'+(P.ret(user)?'<button class="btn primary sm" data-act="retsel"'+(ready?'':' disabled')+'>รับคืนเอกสารที่เลือก ('+ready+')</button>':'')+(P.del(user)?'<button class="btn danger sm" data-act="delsel">ลบที่เลือก</button>':'')+'<button class="btn sm" data-act="clear">ล้างการเลือก</button></div>':'';
@@ -1000,9 +1031,9 @@ function vDispatch(host){
         jt(fld('ค่าขนส่งเที่ยวนี้ (บาท/เที่ยว)','cfreight',{type:'number',step:'0.01',min:0,value:isC&&rec.freight!=null?rec.freight:'',req:1}))+'<span class="hint full" data-jt="1" id="fhint"></span></div>'+
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:!isC?rec.weight:'',req:1})+
         jt(fld('ค่าขนส่งเหมา (บาท/เที่ยว)','freight',{type:'number',step:'0.01',min:0,value:!isC?rec.freight:'',req:1}))+'<span class="hint full" data-jt="1" id="ohint"></span></div>'+
-      jt(selFld('ต้นทาง-ปลายทาง','route',routeOpts,{full:1,req:1}))+(S.routes.some(isAct)?'':'<span class="hint full">ยังไม่มีต้นทาง-ปลายทางที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าต้นทาง-ปลายทาง</span>')+
+      jt(addRow(selFld('ต้นทาง-ปลายทาง','route',routeOpts,{full:1,req:1}),'routes'))+(S.routes.some(isAct)?'':'<span class="hint full">ยังไม่มีต้นทาง-ปลายทางที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าต้นทาง-ปลายทาง</span>')+
       jt(fld('Shipment','transportDoc',{value:rec.transportDoc,req:1}))+fld('ใบจ่ายสินค้า','dispatchDoc',{value:rec.dispatchDoc,req:1})+
-      '<div class="contents" data-for="cement" data-jt="1">'+selFld('ในนามลูกค้า (เฉพาะปูนซีเมนต์)','customer',custOpts(rec.customer),{full:1,req:1})+(S.customers.some(isAct)?'':'<span class="hint full">ยังไม่มีรายชื่อลูกค้าที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าในนามลูกค้า</span>')+'</div>'+
+      '<div class="contents" data-for="cement" data-jt="1">'+addRow(selFld('ในนามลูกค้า (เฉพาะปูนซีเมนต์)','customer',custOpts(rec.customer),{full:1,req:1}),'customers')+(S.customers.some(isAct)?'':'<span class="hint full">ยังไม่มีรายชื่อลูกค้าที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าในนามลูกค้า</span>')+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
       '<p class="hint full">'+(rec.id?'บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt):'ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ')+'</p>';
     openModal(rec.id?'แก้ไขรายการจ่ายสินค้า':'บันทึกจ่ายสินค้าออก',body,{wide:true,
@@ -1018,6 +1049,7 @@ function vDispatch(host){
           rl.textContent=on?'หมายเหตุ (ระบุทะเบียนรถขนส่งอื่น/ผู้มารับ) *':'หมายเหตุ';
           var cr=f.querySelector('input[name=product][value=ceramic]');if(cr){cr.closest('label').style.display=on?'none':'';
             if(on&&cr.checked){var ce=f.querySelector('input[name=product][value=cement]');ce.checked=true;ce.dispatchEvent(new Event('change',{bubbles:true}))}}}
+        f.querySelectorAll('[data-addmaster]').forEach(function(b){b.addEventListener('click',function(){addMasterDialog(b.dataset.addmaster,f)})});
         ox.addEventListener('change',tog);tog()},
       onSubmit:function(f){
         var e=f.elements;var oc=!!e.other.checked;var t=oc?null:byId(S.trucks,e.truck.value);
@@ -1107,11 +1139,11 @@ function canEditCs(r){return P.cs(user)&&!r.approved&&(user.role==='admin'||r.cs
 function vTask(host){
   F.t_cs=F.t_cs||{m:'all',t:'all',q:''};var st=F.t_cs;
   host.innerHTML='<div class="vhead"><div><h1>บันทึกเอกสาร CRS</h1><p class="muted small">ตารางบน: เที่ยวจ่ายที่ยังไม่มีเลข CRS เรียงจากเก่าไปใหม่ · ตารางล่าง: เที่ยวที่บันทึกเลข CRS แล้ว เรียงจากวันที่บันทึกล่าสุด ระบบบันทึกผู้บันทึกและวันเวลาให้เอง</p></div><span class="chip warn" id="tcount"></span></div>'+
-  '<div class="filters"><label>เดือน<select id="tm"></select></label><label>รถร่วม<select id="tt"></select></label><label>ค้นหา<input id="tq" type="search" placeholder="เอกสาร ทะเบียน เลข CRS"></label></div>'+
-  '<p class="note" id="tmsg" role="status" style="margin:0 2px 10px"></p><div id="vbody"></div>';
+  '<div class="filters"><label>เดือน<select id="tm"></select></label><label>รถร่วม<select id="tt"></select></label></div>'+
+  '<p class="note" id="tmsg" role="status" style="margin:0 2px 10px"></p><div id="vbody"><div id="vb1"></div><div class="panel" id="vp2"><header><h3>บันทึกเลข CRS แล้ว (เรียงตามวันที่บันทึกล่าสุด)</h3></header><div class="filters tsearch"><label>ค้นหา<input id="tq" type="search" placeholder="เอกสาร ทะเบียน เลข CRS วันที่"></label></div><div id="vb2"></div></div></div>';
   $('#tq').value=st.q;
-  function base(r,d){return !r.otherCarrier&&(st.m==='all'||(d||'').slice(0,7)===st.m)&&(st.t==='all'||r.truckId===st.t)&&matchQ(r,st.q)}
-  function rows1(){return ascDisp(S.dispatches.filter(function(r){return !r.csDoc&&base(r,r.date)}))}
+  function base(r,d,noq){return !r.otherCarrier&&(st.m==='all'||(d||'').slice(0,7)===st.m)&&(st.t==='all'||r.truckId===st.t)&&(noq||matchQ(r,st.q))}
+  function rows1(){return ascDisp(S.dispatches.filter(function(r){return !r.csDoc&&base(r,r.date,true)}))}
   function rows2(){return S.dispatches.filter(function(r){return r.csDoc&&base(r,r.csDate||r.date)}).sort(function(a,b){return String(b.csAt||b.csDate||'').localeCompare(String(a.csAt||a.csDate||''))})}
   var c1=[C.date(),C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
     {h:'เลขที่ CRS',f:function(r){return P.cs(user)?'<span class="csbox"><input class="csin" data-id="'+r.id+'" data-enter="cssave" aria-label="เลขที่ CRS" autocomplete="off"></span>':'<span class="chip warn">ยังไม่มี</span>'}}];
@@ -1122,8 +1154,8 @@ function vTask(host){
     $('#tm').innerHTML=monthOpts(S.dispatches,st.m,true);$('#tm').value=st.m;$('#tt').innerHTML=truckFilterOpts(st.t);$('#tt').value=st.t;
     $('#tcount').textContent='ยังไม่มีเลข CRS '+S.dispatches.filter(function(r){return !r.csDoc}).length+' เที่ยว';
     var l1=rows1(),l2=rows2();
-    $('#vbody').innerHTML='<div class="panel" style="margin-bottom:14px"><header><h3>ยังไม่บันทึกเลข CRS</h3></header>'+tbl(c1,l1,{pg:'cs1',empty:'ทุกเที่ยวมีเลข CRS แล้ว',foot:function(cc){return footFor(cc,l1,'out')}})+'</div>'+
-      '<div class="panel"><header><h3>บันทึกเลข CRS แล้ว (เรียงตามวันที่บันทึกล่าสุด)</h3></header>'+tbl(c2,l2,{pg:'cs2',empty:'ยังไม่มีรายการที่บันทึกเลข CRS',foot:function(cc){return footFor(cc,l2,'out')}})+'</div>';
+    $('#vb1').innerHTML='<div class="panel" style="margin-bottom:14px"><header><h3>ยังไม่บันทึกเลข CRS</h3></header>'+tbl(c1,l1,{pg:'cs1',empty:'ทุกเที่ยวมีเลข CRS แล้ว',foot:function(cc){return footFor(cc,l1,'out')}})+'</div>';
+    $('#vb2').innerHTML=tbl(c2,l2,{pg:'cs2',empty:'ยังไม่มีรายการที่บันทึกเลข CRS',foot:function(cc){return footFor(cc,l2,'out')}});
   }
   var csBusy={};
   function csSave(id,btn){
@@ -1151,9 +1183,9 @@ function apvReady(r){return !!r.csDoc&&isRet(r)&&!!r.invoiceNo}
 function invView(r){return '<b>'+esc(r.invoiceNo)+'</b>'+(r.invoiceAt?'<span class="sub nw" title="'+esc('บันทึกโดย '+(r.invoiceByName||'–'))+'">'+fmtTs(r.invoiceAt)+'</span>':'')}
 function vApprove(host){
   var invEdit={};
-  F.ap=F.ap||{m:todayISO().slice(0,7),t:'all',q:''};var st=F.ap;
+  F.ap=F.ap||{m:'all',t:'all',q:''};var st=F.ap;st.m='all';st.t='all';
   host.innerHTML='<div class="vhead"><div><h1>ตรวจสอบและอนุมัติ</h1><p class="muted small">ตารางบน: เที่ยวที่รอตรวจสอบ ปุ่มอนุมัติจะขึ้นเมื่อบันทึกเอกสาร CRS และรับคืนเอกสารเรียบร้อยแล้วเท่านั้น · ตารางล่าง: เที่ยวที่อนุมัติแล้ว เรียงจากวันที่อนุมัติล่าสุด</p></div><span class="chip warn" id="acount"></span></div>'+
-  '<div class="filters"><label>เดือน<select id="am"></select></label><label>รถร่วม<select id="at"></select></label><label>ค้นหา<input id="aq" type="search" placeholder="เอกสาร ทะเบียน CRS"></label></div>'+
+  '<div class="filters"><label>ค้นหา<input id="aq" type="search" placeholder="เอกสาร ทะเบียน เลข CRS วันที่"></label></div>'+
   '<div id="bulk"></div><p class="note" id="amsg" role="status" style="margin:0 2px 10px"></p><div id="vbody"></div>';
   $('#aq').value=st.q;
   var canSel=P.approve(user);
@@ -1177,7 +1209,6 @@ function vApprove(host){
     {h:'เลข Invoice',f:function(r){return r.invoiceNo?invView(r):'<span class="muted">–</span>'}},
     {h:'',cls:'actions',f:function(r){return P.approve(user)?'<button class="btn sm" data-act="unapv1" data-id="'+r.id+'">ยกเลิกอนุมัติ</button>':''}}];
   function update(){
-    $('#am').innerHTML=monthOpts(S.dispatches,st.m,true);$('#am').value=st.m;$('#at').innerHTML=truckFilterOpts(st.t);$('#at').value=st.t;
     var open=S.dispatches.filter(function(r){return !r.approved}),ok=open.filter(apvReady).length;
     $('#acount').textContent='รอตรวจสอบ '+open.length+' เที่ยว (พร้อมอนุมัติ '+ok+')';
     var l1=rows1(),l2=rows2();var live=selKeys(S.dispatches);
@@ -2236,23 +2267,29 @@ function vStock(host,mode){
   }
   /* empty pallets (ceramic) waiting to go back to the factory, and P-slings (cement) returned to the warehouse */
   function gearTotals(){var pal=0,sl=0;S.dispatches.forEach(function(r){if(r.product==='ceramic')pal+=+r.palletsBack||0;else if(r.product==='cement')sl+=+r.slingsBack||0});
-    var o=S.gearOut.reduce(function(a,g){return a+(+g.qty||0)},0);return {pal:pal,out:o,left:pal-o,sl:sl}}
+    var o=0,so=0;S.gearOut.forEach(function(g){if(g.kind==='sling')so+=(+g.qty||0);else o+=(+g.qty||0)});return {pal:pal,out:o,left:pal-o,sl:sl,slOut:so,slLeft:sl-so}}
   var canGear=user.role==='admin'||user.role==='bow';
   function gearPanel(){var h=$('#gearp');if(!h)return;var t=gearTotals();
     var gs=S.gearOut.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.at).localeCompare(String(a.at))});var gp=paged('gear',gs);
     h.innerHTML='<header><h3>พาเลทเปล่าและพีสลิง</h3></header>'+
       '<div class="tablewrap"><table><thead><tr><th>รายการ</th><th class="num">รับกลับจากการขนส่ง</th><th class="num">ส่งคืนโรงงานแล้ว</th><th class="num">คงเหลือ</th></tr></thead><tbody>'+
       '<tr><td>พาเลทเปล่า (เซรามิก) รอส่งคืนโรงงาน · ตัว</td><td class="num">'+nf(t.pal)+'</td><td class="num">'+nf(t.out)+'</td><td class="num"><b'+(t.left<0?' style="color:var(--bad,#c0392b)"':'')+'>'+nf(t.left)+'</b></td></tr>'+
-      '<tr><td>พีสลิง (ปูนซีเมนต์ถุง) คืนคลัง · อัน</td><td class="num">'+nf(t.sl)+'</td><td class="num">–</td><td class="num"><b>'+nf(t.sl)+'</b></td></tr></tbody></table></div>'+
-      (canGear?'<div class="addbar" style="margin:0;padding:12px 16px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="gearout">บันทึกส่งพาเลทคืนโรงงาน</button></div>':'')+
-      '<div class="tablewrap"><table><thead><tr><th>วันที่ส่งคืน</th><th class="num">พาเลทเปล่า (ตัว)</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th>วันที่ในระบบ</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+
-      (gs.length?gp.view.map(function(g){return '<tr><td>'+fmtDate(g.date)+'</td><td class="num">'+nf(+g.qty||0)+'</td><td class="wrapc">'+esc(g.note||'')+'</td><td>'+esc(g.by||'–')+'</td><td>'+fmtTs(g.at)+'</td>'+(adm?'<td class="actions"><button class="btn sm danger" data-act="hdel" data-col="gearOut" data-id="'+g.id+'">ลบ</button></td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(adm?6:5)+'" class="empty">ยังไม่มีการส่งพาเลทคืนโรงงาน</td></tr>')+'</tbody></table></div>'+gp.pager}
-  function gearForm(){var t=gearTotals();
-    openModal('บันทึกส่งพาเลทคืนโรงงาน',fld('วันที่ส่งคืน','date',{type:'date',value:todayISO(),req:1})+fld('จำนวนพาเลทเปล่า (ตัว)','qty',{type:'number',min:1,step:1,req:1,full:1})+
-      '<div class="f full"><span>หมายเหตุ</span><input name="note" id="f_note" autocomplete="off"></div><p class="hint full">พาเลทเปล่ารอส่งคืนโรงงานคงเหลือ '+nf(t.left)+' ตัว</p>',
-      {onSubmit:function(f){var e=f.elements;var v=String(e.qty.value).trim();if(!e.date.value)return 'เลือกวันที่ส่งคืน';if(!/^\d+$/.test(v)||+v<1)return 'ระบุจำนวนพาเลทเป็นเลขจำนวนเต็มตั้งแต่ 1';
-        if(+v>gearTotals().left)return 'จำนวนที่ส่งคืนเกินพาเลทเปล่าคงเหลือ ('+nf(gearTotals().left)+' ตัว)';
-        return db.collection('gearOut').add({date:e.date.value,qty:parseInt(v,10),note:e.note.value.trim(),by:user.name,byId:user.id,at:new Date().toISOString()})}})}
+      '<tr><td>พีสลิง (ปูนซีเมนต์ถุง) คืนคลัง · อัน</td><td class="num">'+nf(t.sl)+'</td><td class="num">'+nf(t.slOut)+'</td><td class="num"><b'+(t.slLeft<0?' style="color:var(--bad,#c0392b)"':'')+'>'+nf(t.slLeft)+'</b></td></tr></tbody></table></div>'+
+      (canGear?'<div class="addbar" style="margin:0;padding:12px 16px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="gearout">บันทึกส่งคืนโรงงาน</button></div>':'')+
+      '<div class="tablewrap"><table><thead><tr><th>วันที่ส่งคืน</th><th>รายการ</th><th class="num">จำนวน</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th>วันที่ในระบบ</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+
+      (gs.length?gp.view.map(function(g){return '<tr><td>'+fmtDate(g.date)+'</td><td>'+(g.kind==='sling'?'พีสลิงปูน (อัน)':'พาเลทเปล่าเซรามิก (ตัว)')+'</td><td class="num">'+nf(+g.qty||0)+'</td><td class="wrapc">'+esc(g.note||'')+'</td><td>'+esc(g.by||'–')+'</td><td>'+fmtTs(g.at)+'</td>'+(adm?'<td class="actions"><button class="btn sm danger" data-act="hdel" data-col="gearOut" data-id="'+g.id+'">ลบ</button></td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(adm?7:6)+'" class="empty">ยังไม่มีการส่งคืนโรงงาน</td></tr>')+'</tbody></table></div>'+gp.pager}
+  function gearForm(){
+    openModal('บันทึกส่งคืนโรงงาน',fld('วันที่ส่งคืน','date',{type:'date',value:todayISO(),req:1})+
+      selFld('รายการที่ส่งคืน','kind','<option value="pallet">พาเลทเปล่าเซรามิก</option><option value="sling">พีสลิงปูน</option>',{req:1})+
+      fld('จำนวน','qty',{type:'number',min:1,step:1,req:1,full:1})+
+      '<div class="f full"><span>หมายเหตุ</span><input name="note" id="f_note" autocomplete="off"></div><p class="hint full" id="ghint"></p>',
+      {init:function(f){function left(){var t=gearTotals();return f.elements.kind.value==='sling'?{n:t.slLeft,u:'อัน',nm:'พีสลิงปูน'}:{n:t.left,u:'ตัว',nm:'พาเลทเปล่าเซรามิก'}}
+        function hint(){var l=left();$('#ghint',f).textContent=l.nm+'คงเหลือรอส่งคืนโรงงาน '+nf(l.n)+' '+l.u}
+        f.elements.kind.addEventListener('change',hint);hint()},
+       onSubmit:function(f){var e=f.elements;var v=String(e.qty.value).trim();var sl=e.kind.value==='sling';var t=gearTotals();var lf=sl?t.slLeft:t.left,u=sl?'อัน':'ตัว',nm=sl?'พีสลิงปูน':'พาเลทเปล่าเซรามิก';
+        if(!e.date.value)return 'เลือกวันที่ส่งคืน';if(!/^\d+$/.test(v)||+v<1)return 'ระบุจำนวนเป็นเลขจำนวนเต็มตั้งแต่ 1';
+        if(+v>lf)return 'จำนวนที่ส่งคืนเกิน'+nm+'คงเหลือ ('+nf(lf)+' '+u+')';
+        return db.collection('gearOut').add({kind:sl?'sling':'pallet',date:e.date.value,qty:parseInt(v,10),note:e.note.value.trim(),by:user.name,byId:user.id,at:new Date().toISOString()})}})}
   function itemOpts(){return stockItems(stockMoves()).map(function(i){return '<option value="'+esc(i.key)+'">'+esc(keyFull(i.key))+'</option>'}).join('')}
   function openForm(){
     openModal('ตั้งต้นยอดยกมา',selFld('สินค้า / ประเภท','skey',itemOpts(),{full:1,req:1})+fld('ยอดยกมา ณ วันที่ (นับตั้งแต่ต้นวัน)','date',{type:'date',value:todayISO(),req:1})+fld('จำนวน (ตัน)','qty',{type:'number',step:'0.01',min:0,req:1})+
