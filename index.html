@@ -223,6 +223,10 @@ input.csin{color:#0b5d2a;font-weight:700}
 .app{display:block}
 .brand .co{font-size:.7em;font-weight:400;margin-left:8px;opacity:.85;white-space:nowrap}
 .co2{margin:-6px 0 10px;color:var(--muted);font-size:.85rem}
+.login .co2{margin:0 0 4px;color:var(--fg);font-size:min(1.5rem,5vw);font-weight:700;line-height:1.25;white-space:nowrap}
+.login h1{margin:0 0 10px;font-size:.95rem;font-weight:600;color:var(--muted)}
+.login .muted{font-size:.8rem}
+.login .lrem{font-size:.95rem;font-weight:600;margin-top:2px;cursor:pointer}.login .lrem input{width:18px;height:18px;flex:none}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .grid3 .panel.pad{min-width:0}
 .grid3 h3{font-size:.95rem}
@@ -508,8 +512,8 @@ function mkDb(){
 }
 
 function boot(){
-  root.innerHTML='<div class="login"><div class="card panel"><h1>คลังสินค้าและรถร่วม</h1><p class="co2">UdonSiripisan Part.,Ltd.</p><p class="muted">กำลังเชื่อมต่อ…</p></div></div>';
-  if(!window.supabase||!window.supabase.createClient){root.innerHTML='<div class="login"><div class="card panel"><h1>คลังสินค้าและรถร่วม</h1><p class="co2">UdonSiripisan Part.,Ltd.</p><p class="muted">โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้</p></div></div>';return}
+  root.innerHTML='<div class="login"><div class="card panel"><p class="co2">UdonSiripisan Part.,Ltd.</p><h1>คลังสินค้าและรถร่วม</h1><p class="muted">กำลังเชื่อมต่อ…</p></div></div>';
+  if(!window.supabase||!window.supabase.createClient){root.innerHTML='<div class="login"><div class="card panel"><p class="co2">UdonSiripisan Part.,Ltd.</p><h1>คลังสินค้าและรถร่วม</h1><p class="muted">โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้</p></div></div>';return}
   sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore}});
   db=mkDb();
   dl={save:function(o){
@@ -556,12 +560,12 @@ function doLogout(){
 function renderLogin(msg){
   var old=$('#loginform');
   if(old){if(msg){var e0=$('#lerr');e0.textContent=msg;e0.hidden=false}return}
-  root.innerHTML='<div class="login"><div class="card panel"><h1>คลังสินค้าและรถร่วม</h1><p class="co2">UdonSiripisan Part.,Ltd.</p><p class="muted" style="margin:0">เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่าน</p>'+
+  root.innerHTML='<div class="login"><div class="card panel"><p class="co2">UdonSiripisan Part.,Ltd.</p><h1>คลังสินค้าและรถร่วม</h1><p class="muted" style="margin:0">เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่าน</p>'+
   '<form id="loginform" novalidate>'+
   '<label class="f"><span>ชื่อผู้ใช้</span><input id="luser" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'+
   '<label class="f"><span>รหัสผ่าน</span><input id="lpw" type="password" autocomplete="current-password"></label>'+
-  '<label class="chk"><input type="checkbox" id="lrem"'+(remembered()?' checked':'')+'> จำรหัสผ่าน (เข้าครั้งต่อไปไม่ต้องกรอกซ้ำ)</label>'+
-  '<p class="hint" style="margin:-6px 0 0">เลือกเฉพาะเครื่องที่ใช้คนเดียว</p>'+
+  '<label class="chk lrem"><input type="checkbox" id="lrem"'+(remembered()?' checked':'')+'> จำรหัสผ่านเครื่องนี้</label>'+
+  '<p class="hint" style="margin:-4px 0 0">เข้าครั้งต่อไปไม่ต้องกรอกซ้ำ · เลือกเฉพาะเครื่องที่ใช้คนเดียว</p>'+
   '<p class="err" id="lerr" role="alert" style="padding:0" hidden></p><button class="btn primary" type="submit">เข้าสู่ระบบ</button></form></div></div>';
   if(msg){var e1=$('#lerr');e1.textContent=msg;e1.hidden=false}
   $('#loginform').addEventListener('submit',function(e){
