@@ -806,10 +806,10 @@ function tbl(cols,rows,o){o=o||{};
   if(rows.length)cols=cols.filter(function(c){if(!c.h)return true;return rows.some(function(r){var f=String(c.f(r));if(/<(input|select|textarea|button|img)\b/i.test(f))return true;var t=f.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim();return t!==''&&t!=='–'&&t!=='-'})});
   var foot=typeof o.foot==='function'?o.foot(cols):o.foot;
   var pg=o.pg?paged(o.pg,rows):{view:rows,pager:''};
-  var h='<div class="tablewrap"><table><thead><tr>'+(o.sel?'<th><input type="checkbox" data-act="all" aria-label="เลือกทั้งหมด"'+(rows.length&&rows.every(function(r){return sel[r.id]})?' checked':'')+'></th>':'')+
+  var h='<div class="tablewrap"><table><thead><tr>'+(o.sel?'<th><input type="checkbox" data-act="all" aria-label="เลือกทั้งหมด"'+(function(){var ok=o.selOk?pg.view.filter(o.selOk):rows;return ok.length&&ok.every(function(r){return sel[r.id]})?' checked':''})()+(o.selOk&&!pg.view.some(o.selOk)?' disabled':'')+'></th>':'')+
     cols.map(function(c){return '<th'+(c.num?' class="num"':'')+'>'+c.h+'</th>'}).join('')+'</tr></thead><tbody>';
   if(!rows.length)h+='<tr><td colspan="'+(cols.length+(o.sel?1:0))+'"><div class="empty">'+o.empty+'</div></td></tr>';
-  pg.view.forEach(function(r){h+='<tr>'+(o.sel?'<td><input type="checkbox" data-sel="'+r.id+'" aria-label="เลือกรายการ"'+(sel[r.id]?' checked':'')+'></td>':'')+
+  pg.view.forEach(function(r){h+='<tr>'+(o.sel?'<td>'+(o.selOk&&!o.selOk(r)?'':'<input type="checkbox" data-sel="'+r.id+'" aria-label="เลือกรายการ"'+(sel[r.id]?' checked':'')+'>')+'</td>':'')+
     cols.map(function(c){var k=(c.num?'num ':'')+(c.cls||'');return '<td'+(k?' class="'+k.trim()+'"':'')+'>'+c.f(r)+'</td>'}).join('')+'</tr>'});
   h+='</tbody>';
   if(rows.length&&foot)h+='<tfoot><tr>'+(o.sel?'<td></td>':'')+foot+'</tr></tfoot>';
@@ -1216,9 +1216,9 @@ function vApprove(host){
     var open=S.dispatches.filter(function(r){return !r.approved}),ok=open.filter(apvReady).length;
     $('#acount').textContent='รอตรวจสอบ '+open.length+' เที่ยว (พร้อมอนุมัติ '+ok+')';
     var l1=rows1(),l2=rows2();var live=selKeys(S.dispatches);
-    var eligible=live.filter(function(k){var r=byId(S.dispatches,k);return apvReady(r)&&!r.approved}).length;
+    live=live.filter(function(k){var r=byId(S.dispatches,k);return r&&apvReady(r)&&!r.approved});var eligible=live.length;
     $('#bulk').innerHTML=(canSel&&live.length)?'<div class="bulk"><b>เลือก '+live.length+' รายการ</b><button class="btn primary sm" data-act="apv"'+(eligible?'':' disabled')+'>อนุมัติที่เลือก ('+eligible+')</button><button class="btn sm" data-act="clear">ล้างการเลือก</button></div>':'';
-    $('#vbody').innerHTML='<div class="panel" style="margin-bottom:14px"><header><h3>รอตรวจสอบและอนุมัติ</h3></header>'+tbl(c1,l1,{pg:'ap1',sel:canSel,empty:'ไม่มีเที่ยวที่รอตรวจสอบ',foot:function(cc){return footFor(cc,l1,'out')}})+'</div>'+
+    $('#vbody').innerHTML='<div class="panel" style="margin-bottom:14px"><header><h3>รอตรวจสอบและอนุมัติ</h3></header>'+tbl(c1,l1,{pg:'ap1',sel:canSel,selOk:apvReady,empty:'ไม่มีเที่ยวที่รอตรวจสอบ',foot:function(cc){return footFor(cc,l1,'out')}})+'</div>'+
       '<div class="panel"><header><h3>อนุมัติแล้ว (เรียงตามวันที่อนุมัติล่าสุด)</h3></header>'+tbl(c2,l2,{pg:'ap2',empty:'ยังไม่มีเที่ยวที่อนุมัติ',foot:function(cc){return footFor(cc,l2,'out')}})+'</div>';
   }
   var invBusy={};
@@ -1243,7 +1243,7 @@ function vApprove(host){
       if(t.id==='am'){st.m=t.value;sel={};update()}else if(t.id==='at'){st.t=t.value;update()}
       else if(t.classList&&t.classList.contains('invin')){if(t.value.trim())invSave(t.dataset.id,null)}
       else if(t.dataset.sel){sel[t.dataset.sel]=t.checked;update()}
-      else if(t.dataset.act==='all'){rows1().forEach(function(r){sel[r.id]=t.checked});update()}},
+      else if(t.dataset.act==='all'){paged('ap1',rows1()).view.filter(apvReady).forEach(function(r){sel[r.id]=t.checked});update()}},
     input:function(t){if(t.id==='aq'){st.q=t.value;update()}else if(t.classList.contains('invin'))t.classList.remove('bad')},
     act:function(a,t){
       var id=t.dataset.id,r=id?byId(S.dispatches,id):null;
