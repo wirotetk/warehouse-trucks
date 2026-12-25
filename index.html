@@ -2019,31 +2019,52 @@ function vRepLoad(host){
 
 /* ---------- Dashboard ---------- */
 function niceMax(v){if(v<=4)return 4;var q=v/4,p=Math.pow(10,Math.floor(Math.log10(q))),n=q/p;var st=[1,2,3,4,5,6,8,10];for(var i=0;i<st.length;i++){if(n<=st[i]+1e-9)return 4*st[i]*p}return 40*p}
-function stackChart(keys,series){
+function stackChart(keys,series,cap){
   var W=420,H=300,L=40,R=4,T=10,B=26;var n=keys.length,ns=series.length;
   var mxv=0;series.forEach(function(s){s.vals.forEach(function(v){if(v>mxv)mxv=v})});
   var mx=niceMax(mxv);var iw=W-L-R,ih=H-T-B,bw=iw/n;
   var g='';
   for(var i=0;i<=4;i++){var y=T+ih-ih*i/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--line)" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+nf(mx*i/4,mx<10?1:0)+'</text>'}
   keys.forEach(function(k,i){
-    var mm=+k.split('-')[1];var gw=bw*.8,x0=L+bw*i+bw*.1,w=gw/ns;
+    var gw=bw*.8,x0=L+bw*i+bw*.1,w=gw/ns;
     series.forEach(function(s,si){var v=s.vals[i];if(v<=0)return;var hh=Math.max(1,ih*v/mx);var y=T+ih-hh;
-      g+='<rect x="'+(x0+w*si+.5).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,w-1).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1.5" style="fill:'+s.color+'"><title>'+MONTHS_FULL[mm-1]+' '+(+k.split('-')[0]+543)+' · '+esc(s.label)+' '+nf(v)+' '+s.u+' ('+nf(s.alt[i])+' '+s.au+')</title></rect>'});
-    g+='<text x="'+(L+bw*i+bw/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+MONTHS[mm-1]+'</text>';
+      g+='<rect x="'+(x0+w*si+.5).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,w-1).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1.5" style="fill:'+s.color+'"><title>'+esc(k.full)+' · '+esc(s.label)+' '+nf(v)+' '+s.u+' ('+nf(s.alt[i])+' '+s.au+')</title></rect>'});
+    if(n<=12||i%2===0)g+='<text x="'+(L+bw*i+bw/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle"'+(n>12?' font-size="9"':'')+'>'+esc(k.label)+'</text>';
   });
-  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="กราฟแท่งรายเดือน แยกตามชนิดสินค้า">'+g+'</svg>';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(cap||'กราฟแท่ง')+' แยกตามชนิดสินค้า">'+g+'</svg>';
 }
+
+/* vertical grouped bars per joint truck: trips by product */
+function truckChart(pl,hasOther){
+  var n=pl.length,W=Math.max(420,n*30+46),H=340,L=36,R=4,T=10,B=104;
+  var mxv=1;pl.forEach(function(p){mxv=Math.max(mxv,p.c,p.k,p.o)});
+  var mx=niceMax(mxv);var iw=W-L-R,ih=H-T-B,bw=iw/n;
+  var ser=[['c','ปูนซีเมนต์ถุง','var(--cement)'],['k','เซรามิก','var(--ceramic)']];if(hasOther)ser.push(['o','สินค้าอื่นๆ','var(--p3)']);
+  var g='';
+  for(var i=0;i<=4;i++){var y=T+ih-ih*i/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--line)" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+nf(mx*i/4,mx<10?1:0)+'</text>'}
+  pl.forEach(function(p,i){
+    var gw=bw*.8,x0=L+bw*i+bw*.1,w=gw/ser.length;
+    ser.forEach(function(s,si){var v=p[s[0]];if(!(v>0))return;var hh=Math.max(1,ih*v/mx);var y=T+ih-hh;
+      g+='<rect x="'+(x0+w*si+.5).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,w-1).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1.5" style="fill:'+s[2]+'"><title>'+esc(p.plate)+' '+esc(p.driver||'')+' · '+s[1]+' '+v+' เที่ยว (รวม '+p.trips+' เที่ยว · '+nf(p.tons)+' ตัน)</title></rect>'});
+    var cx=(L+bw*i+bw/2).toFixed(1),cy=T+ih+10;
+    g+='<text transform="translate('+cx+','+cy+') rotate(-55)" text-anchor="end" font-size="10">'+esc(p.plate)+'</text>';
+  });
+  return '<div style="overflow-x:auto"><svg class="chart" viewBox="0 0 '+W+' '+H+'" style="min-width:'+Math.min(W,Math.max(320,n*30+46))+'px" role="img" aria-label="กราฟแท่งแนวตั้ง จ่ายสินค้าแยกตามรถร่วม">'+g+'</svg></div>'}
 function vStats(host){
-  F.sm=F.sm||todayISO().slice(0,7);F.su=F.su||'trips';
-  host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">ภาพรวมการรับเข้าและจ่ายออก เน้นจำนวนเที่ยว พร้อมน้ำหนักเป็นตัน</p></div></div><div id="kbody"></div><div class="filters" style="margin-top:6px"><label>เดือนที่ดู<select id="sm"></select></label><label>กราฟแสดงเป็น<select id="su"><option value="trips">จำนวนเที่ยว</option><option value="tons">น้ำหนัก (ตัน)</option></select></label></div><div id="vbody"></div>';
+  F.sm=F.sm||todayISO().slice(0,7);F.sy=F.sy||todayISO().slice(0,4);F.sp=F.sp||'day';F.su=F.su||'trips';
+  host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">ภาพรวมการรับเข้าและจ่ายออก เน้นจำนวนเที่ยว พร้อมน้ำหนักเป็นตัน</p></div></div><div id="kbody"></div><div class="filters" style="margin-top:6px"><label>ช่วงเวลา<select id="sp"><option value="day">รายวัน (ในแต่ละเดือน)</option><option value="week">รายสัปดาห์ (ในแต่ละเดือน)</option><option value="month">รายเดือน (ในแต่ละปี)</option></select></label><label id="lbsm">เดือน<select id="sm"></select></label><label id="lbsy">ปี<select id="sy"></select></label><label>กราฟแสดงเป็น<select id="su"><option value="trips">จำนวนเที่ยว</option><option value="tons">น้ำหนัก (ตัน)</option></select></label></div><div id="vbody"></div>';
   function update(){
-    var m=F.sm;var all=S.receipts.concat(S.dispatches);$('#sm').innerHTML=monthOpts(all,m,false);$('#sm').value=m;$('#su').value=F.su;
-    var inM=function(r){return (r.date||'').slice(0,7)===m};
+    var m=F.sm,yr=F.sy,mode=F.sp;var all=S.receipts.concat(S.dispatches);$('#sm').innerHTML=monthOpts(all,m,false);$('#sm').value=m;$('#su').value=F.su;$('#sp').value=mode;
+    var ys={};monthsOf(all).forEach(function(k){ys[k.slice(0,4)]=1});ys[todayISO().slice(0,4)]=1;ys[yr]=1;
+    $('#sy').innerHTML=Object.keys(ys).sort().reverse().map(function(y){return '<option value="'+y+'">พ.ศ.'+(+y+543)+'</option>'}).join('');$('#sy').value=yr;
+    $('#lbsm').hidden=mode==='month';$('#lbsy').hidden=mode!=='month';$('#lbsm').style.display=mode==='month'?'none':'';$('#lbsy').style.display=mode==='month'?'':'none';
+    var plab=mode==='month'?'ปี พ.ศ.'+(+yr+543):fmtMonth(m);
+    var inM=mode==='month'?function(r){return (r.date||'').slice(0,4)===yr}:function(r){return (r.date||'').slice(0,7)===m};
     var rin=S.receipts.filter(inM),rout=S.dispatches.filter(inM);
     var tIn=tally(rin,'in'),tOut=tally(rout,'out');
     function sumT(t){var x={trips:0,tons:0};Object.keys(t).forEach(function(k){x.trips+=t[k].trips;x.tons+=t[k].tons});return x}
     function kpi(cls,label,x){return '<div class="panel kpi '+cls+'"><div class="lab">'+esc(label)+'</div><div class="val">'+x.trips+'<small>เที่ยว</small></div><div class="ton"><b>'+nf(x.tons)+'</b> ตัน</div></div>'}
-    var h='<div class="kpis">'+kpi('','รับเข้าทั้งหมด · '+fmtMonth(m),sumT(tIn))+kpi('','จ่ายออกทั้งหมด · '+fmtMonth(m),sumT(tOut));
+    var h='<div class="kpis">'+kpi('','รับเข้าทั้งหมด · '+plab,sumT(tIn))+kpi('','จ่ายออกทั้งหมด · '+plab,sumT(tOut));
     prods().forEach(function(p){
       if(!(p.builtin||tIn[p.key]||tOut[p.key]))return;
       h+=kpi(pClass(p.key),p.name+' รับเข้า',tIn[p.key]||{trips:0,tons:0})+kpi(pClass(p.key),p.name+' จ่ายออก',tOut[p.key]||{trips:0,tons:0})});
@@ -2053,34 +2074,34 @@ function vStats(host){
        '<div class="panel kpi alert"><div class="lab">รอตรวจสอบอนุมัติ (ทุกเดือน)</div><div class="val">'+noApv+'<small>เที่ยว</small></div></div></div>';
     $('#kbody').innerHTML=h;h='';
     /* monthly charts */
-    var keys=[];var d0=new Date();d0.setDate(1);for(var i=11;i>=0;i--){var d=new Date(d0.getFullYear(),d0.getMonth()-i,1);keys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+    var keys=[];
+    if(mode==='month'){for(var mo=1;mo<=12;mo++){(function(mo){var key=yr+'-'+String(mo).padStart(2,'0');keys.push({label:MONTHS[mo-1],full:MONTHS_FULL[mo-1]+' พ.ศ.'+(+yr+543),test:function(d){return (d||'').slice(0,7)===key}})})(mo)}}
+    else{var dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
+      if(mode==='day'){for(var dd=1;dd<=dim;dd++){(function(dd){var key=m+'-'+String(dd).padStart(2,'0');keys.push({label:String(dd),full:'วันที่ '+fmtDate(key),test:function(d){return d===key}})})(dd)}}
+      else{[[1,7],[8,14],[15,21],[22,28],[29,dim]].forEach(function(r,wi){var a0=r[0],b0=Math.min(r[1],dim);if(a0>dim)return;
+        keys.push({label:a0===b0?String(a0):a0+'-'+b0,full:'สัปดาห์ที่ '+(wi+1)+' (วันที่ '+a0+'-'+b0+' '+fmtMonth(m)+')',test:function(d){var x=+String(d||'').slice(8,10);return (d||'').slice(0,7)===m&&x>=a0&&x<=b0}})})}}
+    var unitWord=mode==='month'?'รายเดือน':mode==='week'?'รายสัปดาห์':'รายวัน';
     var tons=F.su==='tons';
-    function ser(list,dir,test,alt){return keys.map(function(k){var x=list.filter(function(r){return (r.date||'').slice(0,7)===k&&test(r)});
+    function ser(list,dir,test,alt){return keys.map(function(k){var x=list.filter(function(r){return k.test(r.date)&&test(r)});
       return (tons!==!!alt)?x.reduce(function(a,r){return a+W(r,dir)},0):x.length})}
     function mk(list,dir,label,color,test){return {label:label,color:color,u:tons?'ตัน':'เที่ยว',au:tons?'เที่ยว':'ตัน',vals:ser(list,dir,test,false),alt:ser(list,dir,test,true)}}
     var hasOther=all.some(isOther);
     function chart(list,dir){var s=[mk(list,dir,'ปูนซีเมนต์ถุง','var(--cement)',function(r){return r.product==='cement'}),mk(list,dir,'เซรามิก','var(--ceramic)',function(r){return r.product==='ceramic'})];
-      if(hasOther)s.push(mk(list,dir,'สินค้าอื่นๆ','var(--p3)',isOther));return stackChart(keys,s)}
+      if(hasOther)s.push(mk(list,dir,'สินค้าอื่นๆ','var(--p3)',isOther));return stackChart(keys,s,unitWord)}
     var legend='<div class="legend"><span><i style="background:var(--cement)"></i>ปูนซีเมนต์ถุง</span><span><i style="background:var(--ceramic)"></i>เซรามิก</span>'+(hasOther?'<span><i style="background:var(--p3)"></i>สินค้าอื่นๆ</span>':'')+'</div>';
     var un=tons?'ตัน':'เที่ยว';
-    h+='<div class="grid3"><div class="panel pad"><h3>รับสินค้าเข้ารายเดือน ('+un+')</h3>'+legend+chart(S.receipts,'in')+'</div><div class="panel pad"><h3>จ่ายสินค้าออกรายเดือน ('+un+')</h3>'+legend+chart(S.dispatches,'out')+'</div>';
+    h+='<div class="grid3"><div class="panel pad"><h3>รับสินค้าเข้า'+unitWord+' · '+plab+' ('+un+')</h3>'+legend+chart(S.receipts,'in')+'</div><div class="panel pad"><h3>จ่ายสินค้าออก'+unitWord+' · '+plab+' ('+un+')</h3>'+legend+chart(S.dispatches,'out')+'</div>';
     /* per truck */
     var per={};rout.forEach(function(r){var p=per[r.truckId]=per[r.truckId]||{plate:r.plate,driver:r.driver,list:[]};p.list.push(r)});
     var pl=Object.keys(per).map(function(k){var p=per[k];p.trips=p.list.length;p.tons=p.list.reduce(function(a,r){return a+W(r,'out')},0);p.c=p.list.filter(function(r){return r.product==='cement'}).length;p.k=p.list.filter(function(r){return r.product==='ceramic'}).length;p.o=p.trips-p.c-p.k;return p}).sort(function(a,b){return b.trips-a.trips});
     var mx=pl.reduce(function(a,p){return Math.max(a,p.c,p.k,p.o)},1);
-    h+='<div class="panel pad"><h3>จ่ายสินค้าแยกตามรถร่วม · '+fmtMonth(m)+' (เที่ยว)</h3>'+legend+(pl.length?'<div class="bars">'+pl.map(function(p){
-      function tr(v,c,l){return '<div class="trk" title="'+l+' '+v+' เที่ยว"><span style="width:'+(v/mx*100)+'%;background:'+c+'"></span><em>'+v+'</em></div>'}
-      return '<div class="brow3"><div class="bh"><span>'+esc(p.plate)+'<span class="sub">'+esc(p.driver)+'</span></span><span class="num small"><b>'+p.trips+' เที่ยว</b> · '+nf(p.tons)+' ตัน</span></div>'+tr(p.c,'var(--cement)','ปูนซีเมนต์ถุง')+tr(p.k,'var(--ceramic)','เซรามิก')+(p.o?tr(p.o,'var(--p3)','สินค้าอื่นๆ'):'')+'</div>'}).join('')+'</div>':'<div class="empty">ยังไม่มีการจ่ายสินค้าในเดือนนี้</div>')+'</div></div>';
+    h+='<div class="panel pad"><h3>จ่ายสินค้าแยกตามรถร่วม · '+plab+' (เที่ยว)</h3>'+legend+(pl.length?truckChart(pl,pl.some(function(p){return p.o>0})):'<div class="empty">ยังไม่มีการจ่ายสินค้าในเดือนนี้</div>')+'</div></div>';
     /* totals by product */
     var aIn=tally(S.receipts,'in'),aOut=tally(S.dispatches,'out');
     function cell(x){x=x||{trips:0,tons:0};return '<b>'+x.trips+'</b> เที่ยว · '+nf(x.tons)+' ตัน'}
-    var rowsP=prods().filter(function(p){return p.builtin||aIn[p.key]||aOut[p.key]}).map(function(p){
-      return '<tr><td><span class="chip '+pClass(p.key)+'">'+esc(p.name)+'</span></td><td class="num">'+cell(tIn[p.key])+'</td><td class="num">'+cell(tOut[p.key])+'</td><td class="num">'+cell(aIn[p.key])+'</td><td class="num">'+cell(aOut[p.key])+'</td></tr>'}).join('');
-    h+='<div class="panel"><header><h3>สรุปตามชนิดสินค้า</h3></header><div class="tablewrap"><table><thead><tr><th>สินค้า</th><th class="num">รับเข้า '+fmtMonth(m)+'</th><th class="num">จ่ายออก '+fmtMonth(m)+'</th><th class="num">รับเข้าสะสม</th><th class="num">จ่ายออกสะสม</th></tr></thead><tbody>'+rowsP+'</tbody><tfoot><tr><td>รวม</td><td class="num">'+cell(sumT(tIn))+'</td><td class="num">'+cell(sumT(tOut))+'</td><td class="num">'+cell(sumT(aIn))+'</td><td class="num">'+cell(sumT(aOut))+'</td></tr></tfoot></table></div></div>'+
-      '<p class="note">รวมทุกประเภทปูนเป็นปูนซีเมนต์ถุงรายการเดียว · เซรามิกที่ไม่ได้ระบุน้ำหนักนับตามค่าเฉลี่ย ขารับ '+nf(cfg().ceramicIn)+' ตัน ขาจ่าย '+nf(cfg().ceramicOut)+' ตัน ต่อเที่ยว</p>';
     $('#vbody').innerHTML=h;
   }
-  return {update:update,change:function(t){if(t.id==='sm'){F.sm=t.value;update()}else if(t.id==='su'){F.su=t.value;update()}}};
+  return {update:update,change:function(t){if(t.id==='sm'){F.sm=t.value;update()}else if(t.id==='sy'){F.sy=t.value;update()}else if(t.id==='sp'){F.sp=t.value;update()}else if(t.id==='su'){F.su=t.value;update()}}};
 }
 
 /* ---------- stock (inventory): linked to receipts and dispatches, no receiving or dispatching here ---------- */
