@@ -187,7 +187,7 @@ tr.sumrow td{font-weight:700;background:var(--surface2)}
 table.imp{width:100%;border-collapse:collapse;font-size:.82rem}table.imp th{position:sticky;top:0;background:var(--surface2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.imp td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}table.imp .num{text-align:right}table.imp .nw{white-space:nowrap}
 table.imp tr.rbad{background:color-mix(in srgb,var(--bad) 8%,transparent)}table.imp tr.rdup{background:color-mix(in srgb,var(--warn) 10%,transparent)}
-.chip.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.chip.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}.chip.okc{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.editlog{font-size:.82em;margin-top:4px;text-align:left;white-space:normal}.editlog summary{cursor:pointer;color:var(--warn);font-weight:600}.editlog .elh{margin-top:4px;font-weight:600}.editlog ul{margin:2px 0 4px 16px;padding:0}.chip.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.chip.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}.chip.okc{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .imperr{color:var(--bad);font-size:.8rem}.impwarn{color:var(--muted);font-size:.78rem}
 .impbar2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .stbar{height:12px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}.stbar i{display:block;height:100%;background:var(--ok,#2e7d5b)}.stbar.warn i{background:#d9a21b}.stbar.bad i{background:#c0392b}.stmsg{margin:8px 0;font-size:.9rem}.stmsg.warn{color:#8a6100}.stmsg.bad{color:#b02a1f;font-weight:600}
@@ -220,6 +220,29 @@ input.csin{color:#0b5d2a;font-weight:700}
   .filters input,.filters select{width:100%;min-width:0}
 }
 @media (prefers-reduced-motion:no-preference){.scrim{animation:fade .15s ease-out}@keyframes fade{from{opacity:0}}}
+.app{display:block}
+.dwrap{position:relative;display:flex;align-items:center;min-width:140px;min-height:38px}
+.dwrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;min-width:0}
+.dlab{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:38px;box-sizing:border-box;pointer-events:none}
+.dlab.ph{color:var(--muted)}
+.dwrap:focus-within .dlab{outline:2px solid var(--accent);outline-offset:2px}
+.dwrap.dis .dlab{opacity:.6}
+.side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 14px;padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));position:sticky;top:0;z-index:30}
+.side::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--side);z-index:31}
+.brand{white-space:nowrap;order:0}.brand small{display:none}
+.nav{flex-direction:row;flex-wrap:wrap;gap:2px;flex:1 0 100%;order:2;width:auto;overflow:visible;padding:0}
+.nav button{padding:8px 10px;flex:none}
+.subbar{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid #ffffff22;padding-top:5px;order:3}
+.subbar:empty{display:none}
+.subbar button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:7px;font-size:.9rem;color:var(--side-muted);white-space:nowrap}
+.subbar button:hover{background:var(--side-active)}
+.subbar button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.subbar button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.who{margin:0 0 0 auto;border:0;padding:0;flex-direction:row;align-items:center;gap:10px;order:1}
+.who b{display:inline;font-size:.92rem}.who span{display:inline;margin-left:6px;font-size:.8rem}
+.who button{padding:5px 10px}
+.main{padding-top:18px}
+@media (max-width:860px){.who span{display:none}.nav{flex-wrap:nowrap;overflow-x:auto}.subbar{flex-wrap:nowrap;overflow-x:auto}.subbar button{flex:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -266,11 +289,11 @@ function store(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStor
 function load(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 
 /* ---------- state ---------- */
-var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut'];
-var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],config:{}};
+var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut','payDocs','savingsLog'];
+var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],payDocs:[],savingsLog:[],config:{}};
 var loaded={};var slow=false;var db=null;var dl=null;var user=null;var view='';var F={};var sel={};var viewApi=null;
 function cfg(){var c=S.config||{};var n=function(v,d){return v!=null&&v!==''&&!isNaN(+v)?+v:d};
-  return {fee:n(c.fee,11),gps:n(c.gps,250),cementWeight:n(c.cementWeight,10),ceramicIn:n(c.ceramicIn,30),ceramicOut:n(c.ceramicOut,10),cementTripDeduct:0}}
+  return {fee:n(c.fee,11),gps:n(c.gps,250),cementWeight:n(c.cementWeight,10),ceramicIn:n(c.ceramicIn,30),ceramicOut:n(c.ceramicOut,10),cementTripDeduct:0,savingsDefault:n(c.savingsDefault,1000),savingsCap:n(c.savingsCap,50000)}}
 function byId(list,id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];return null}
 
 function isoLocalDate(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -289,7 +312,7 @@ var P={
 var ACCESS={
   bow:['stats','receipts','dispatch','stock','reports/receipts','reports/dispatch'],
   teoy:['stats','cs','reports/receipts','reports/dispatch'],
-  fon:['stats','approve','reports/receipts','reports/dispatch','reports/pay','reports/stock','reports/stockmove']};
+  fon:['stats','approve','reports/receipts','reports/dispatch','reports/pay','reports/savings','reports/stock','reports/stockmove']};
 function can(v){if(!user)return false;if(user.role==='admin')return !(user.settingsRO&&v==='settings/data');var a=ACCESS[user.role];return !!a&&a.indexOf(v)>=0}
 
 var DEFAULT_SOURCE='โรงงานสระบุรี';
@@ -338,7 +361,7 @@ function retChip(r){return isRet(r)?'<span class="chip ok">รับคืนเ
 function apvChip(r){return r.approved?'<span class="chip ok">อนุมัติแล้ว</span><span class="sub nw">'+esc(r.approvedByName||'')+' · '+fmtTs(r.approvedAt)+'</span>':'<span class="chip warn">รอตรวจสอบ</span>'}
 
 var MENU=[['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
-  ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
+  ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/savings','เงินสะสมรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
   ['stock','สต็อกสินค้าคงคลัง'],
   ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/data','นำเข้าข้อมูล']]]];
 function topOf(v){return v.split('/')[0]}
@@ -356,10 +379,10 @@ var ICONS={
   reports:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',
   settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/>'};
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'}
-function renderNav(){var h='';menuItems().forEach(function(m){var act=topOf(view)===m[0];var kk=kids(m);var target=kk?kk[0][0]:m[0];
+function renderNav(){var h='',sub='';menuItems().forEach(function(m){var act=topOf(view)===m[0];var kk=kids(m);var target=kk?kk[0][0]:m[0];
   h+='<button data-nav="'+target+'"'+(act&&!kk?' aria-current="page"':'')+(act&&kk?' class="open"':'')+'>'+icon(m[0])+m[1]+'</button>';
-  if(kk&&act)kk.forEach(function(c){h+='<button class="subnav" data-nav="'+c[0]+'"'+(c[0]===view?' aria-current="page"':'')+'>'+c[1]+'</button>'})});
-  var n=$('#nav');if(n)n.innerHTML=h}
+  if(kk&&act)kk.forEach(function(c){sub+='<button class="subnav" data-nav="'+c[0]+'"'+(c[0]===view?' aria-current="page"':'')+'>'+c[1]+'</button>'})});
+  var n=$('#nav');if(n)n.innerHTML=h;var sb=$('#subnav');if(sb)sb.innerHTML=sub}
 
 
 /* ---------- boot ---------- */
@@ -380,7 +403,7 @@ var authStore={
   getItem:function(k){try{return (remembered()?localStorage:sessionStorage).getItem(k)}catch(e){return null}},
   setItem:function(k,v){try{(remembered()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},
   removeItem:function(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
-var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out'};
+var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out',payDocs:'pay_docs',savingsLog:'savings_log'};
 function tname(n){return n==='staff'?'profiles':(TBL[n]||n)}
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function dbErr(e){var m=(e&&(e.message||e.details))||'';window.__dbErr=m;return e}
@@ -618,7 +641,7 @@ document.addEventListener('focusout',function(){if(!skipped)return;setTimeout(fu
 function buildShell(){
   root.innerHTML='<div class="app"><aside class="side"><div class="brand">คลังสินค้าและรถร่วม</div>'+
    '<nav class="nav" id="nav" aria-label="เมนูหลัก"></nav>'+
-   '<div class="who"><div><b>'+esc(user.name)+'</b><span>'+esc(ROLE[user.role])+'</span></div><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button data-act="logout">ออกจากระบบ</button></div></aside>'+
+   '<div class="who"><div><b>'+esc(user.name)+'</b><span>'+esc(ROLE[user.role])+'</span></div><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button data-act="logout">ออกจากระบบ</button></div><div class="subbar" id="subnav"></div></aside>'+
    '<main class="main"><div class="banner" id="banner" hidden></div><div id="view"></div></main></div>';
 }
 root.addEventListener('click',function(e){
@@ -637,7 +660,7 @@ function go(v,keep){
   view=v;if(!keep)sel={};
   renderNav();
   var host=$('#view');if(!host)return;
-  var V={'settings/data':vSetData,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,stats:vStats,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
+  var V={'settings/data':vSetData,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/savings':vSavings,stats:vStats,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
   viewApi=V(host);if(viewApi&&viewApi.update)viewApi.update();
   window.scrollTo(0,0);
 }
@@ -678,6 +701,29 @@ function productRadio(cur,curName){var l=prods().filter(function(p){return p.bui
 function toggleProduct(form){var k=form.elements.product.value==='cement'?'cement':'other';$$('[data-for]',form).forEach(function(el){el.hidden=el.dataset.for!==k})}
 function failModal(){openModal('บันทึกไม่สำเร็จ','<p class="full" style="margin:0">ตรวจสอบอินเทอร์เน็ตและสิทธิ์ของผู้ใช้ แล้วลองอีกครั้ง</p>',{submit:'ตกลง'})}
 /* cement: one row per cement type with its own tons; the trip weight is the sum */
+function askSure(msg,yes,no){return new Promise(function(res){
+  var m=document.createElement('div');m.className='scrim sub';m.style.zIndex='9999';m.style.alignItems='center';
+  m.innerHTML='<div class="modal" role="alertdialog" aria-modal="true"><header><h2>ยืนยันน้ำหนัก</h2></header><div class="mbody"><p class="full" style="margin:0;font-size:1.05em">'+esc(msg)+'</p></div><footer><button type="button" class="btn" data-no>'+esc(no)+'</button><button type="button" class="btn primary" data-yes>'+esc(yes)+'</button></footer></div>';
+  document.body.appendChild(m);
+  function done(v){m.remove();document.removeEventListener('keydown',k,true);res(v)}
+  function k(e){if(e.key==='Escape'){e.stopPropagation();done(false)}}
+  document.addEventListener('keydown',k,true);
+  m.querySelector('[data-no]').addEventListener('click',function(){done(false)});
+  m.querySelector('[data-yes]').addEventListener('click',function(){done(true)});
+  m.querySelector('[data-no]').focus()})}
+/* edit history: every edit of a receipt / dispatch is appended to rec.editLog as {n,by,byId,at,changes:[{f,from,to}]} */
+var EDIT_FLD={
+  receipts:[['date','วันที่รับเข้า','d'],['time','เวลา','t'],['docNo','Shipment'],['motherPlate','ทะเบียนหัว'],['trailerPlate','ทะเบียนหาง'],['productName','สินค้า'],['source','รับสินค้าจาก'],['items','ประเภทปูน','i'],['weight','น้ำหนักรวม (ตัน)','n'],['remark','หมายเหตุ']],
+  dispatches:[['date','วันที่จ่าย','d'],['time','เวลา','t'],['plate','รถร่วม'],['transportDoc','Shipment'],['dispatchDoc','ใบจ่ายสินค้า'],['productName','สินค้า'],['route','ต้นทาง-ปลายทาง'],['customer','ในนามลูกค้า'],['items','ประเภทปูน','i'],['weight','น้ำหนักรวม (ตัน)','n'],['rate','อัตรา (บาท/ตัน)','n'],['freight','ค่าขนส่ง (บาท)','n'],['remark','หมายเหตุ']]};
+function editShow(v,k){if(v==null||v==='')return '–';if(k==='d')return fmtDate(v);if(k==='n')return nf(v);if(k==='t')return String(v).replace(':','.');return String(v)}
+function editVal(src,key,k){var v=k==='i'?itemsText(src):key==='productName'?(src.productName||(src.product?pOf(src.product,src.productName).name:'')):key==='source'&&!src.source&&src.product!=='cement'?'':src[key];if(k==='n')return v===''||v==null?'':String(Math.round((+v||0)*1000)/1000);if(k==='t')return String(v==null?'':v).replace(':','.');return v==null?'':String(v).trim()}
+function withEditLog(kind,rec,o){
+  var ch=[];EDIT_FLD[kind].forEach(function(d){var a=editVal(rec,d[0],d[2]),b=editVal(o,d[0],d[2]);if(a!==b)ch.push({f:d[1],from:editShow(a,d[2]),to:editShow(b,d[2])})});
+  if(!ch.length)return o;var log=(rec.editLog||[]).slice();
+  log.push({n:log.length+1,by:user.name,byId:user.id,at:new Date().toISOString(),changes:ch});o.editLog=log;return o}
+function editLogHtml(r){var l=r.editLog;if(!l||!l.length)return '';var last=l[l.length-1];
+  return '<details class="editlog"><summary>แก้ไข '+l.length+' ครั้ง · ล่าสุด '+esc(last.by)+' '+fmtTs(last.at)+'</summary>'+l.map(function(e){
+    return '<div class="elh">แก้ไขครั้งที่ '+e.n+' · '+esc(e.by)+' · '+fmtTs(e.at)+'</div><ul>'+e.changes.map(function(c){return '<li>'+esc(c.f)+': '+esc(c.from)+' → '+esc(c.to)+'</li>'}).join('')+(e.note?'<li>รายละเอียด: '+esc(e.note)+'</li>':'')+'</ul>'}).join('')+'</details>'}
 function itemsEditor(items,fallbackW){
   var cur={};(items||[]).forEach(function(x){cur[x.name]=x.weight});
   var names=S.cementTypes.filter(function(t){return isAct(t)||cur[t.name]!=null}).map(function(t){return t.name}).sort(function(a,b){return a.localeCompare(b,'th')});
@@ -775,7 +821,7 @@ var C={
   rem:{h:'หมายเหตุ',cls:'wrapc',f:function(r){return esc(r.remark||'')}},
   cs:{h:'เลขที่ CRS',f:function(r){return r.csDoc?csNo(r.csDoc)+'<span class="sub nw">'+esc(r.csByName||'')+' · '+fmtDT(r.csDate,r.csTime)+'</span>':'<span class="muted">–</span>'}},
   rec:{h:'ผู้บันทึก',f:function(r){return esc(r.recordedByName||'–')}},
-  sys:{h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)}}};
+  sys:{h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)+editLogHtml(r)}}};
 function retDate(r){return isoLocalDate(r.docReturnedAt||r.docReceivedAt)||r.docReceivedDate||''}
 function retKey(r){return r.docReturnedAt||r.docReceivedAt||r.docReceivedDate||''}
 function ascDisp(l){return l.slice().sort(function(x,y){return (x.date||'').localeCompare(y.date||'')||(x.time||'').localeCompare(y.time||'')||(x.recordedAt||'').localeCompare(y.recordedAt||'')})}
@@ -802,7 +848,7 @@ function vReceipts(host){
     {h:'น้ำหนัก',k:'w',num:1,f:function(r){return nf(W(r,'in'))}},
     {h:'รับสินค้าจาก',f:function(r){return esc(r.source||'–')}},
     {h:'หมายเหตุ',cls:'wrapc',f:function(r){return esc(r.remark||'')}},
-    {h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)}}];
+    {h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)+editLogHtml(r)}}];
   if(P.add(user))cols.push({h:'',cls:'actions',f:function(r){return P.editRcv(user,r)?'<button class="btn sm" data-act="edit" data-id="'+r.id+'">แก้ไข</button>':''}});
   function update(){
     $('#rm').innerHTML=periodOpts(S.receipts,F.rm);$('#rm').value=F.rm;
@@ -820,12 +866,12 @@ function vReceipts(host){
       fld('ทะเบียนหัว','motherPlate',{value:rec.motherPlate,req:1})+fld('ทะเบียนหาง','trailerPlate',{value:rec.trailerPlate})+
       productRadio(rec.product||'cement',rec.productName)+
       '<div class="contents" data-for="cement">'+itemsEditor(legacyItems(rec),rec.weight)+'</div>'+
-      '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:rec.product&&rec.product!=='cement'?rec.weight:'',req:1})+'<span class="hint full" id="ohint"></span></div>'+
+      '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:rec.product&&rec.product!=='cement'?rec.weight:(rec.id?'':RCV_MIN),req:1})+'<span class="hint full" id="ohint"></span></div>'+
       '<div class="contents" data-for="cement">'+selFld('รับสินค้าจาก (เฉพาะปูนซีเมนต์)','source',srcOpts(rec.source),{full:1,req:1})+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
       (rec.id?'<p class="hint full">บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt)+'</p>':'<p class="hint full">ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ</p>');
     openModal(rec.id?'แก้ไขรายการรับสินค้า':'บันทึกรับสินค้าเข้า',body,{wide:true,
-      init:function(f){bindProduct(f,'in',rec);bindItems(f,null)},
+      init:function(f){bindProduct(f,'in',rec);bindItems(f,rec.id?null:RCV_MIN)},
       onSubmit:function(f){
         var e=f.elements;
         if(!e.date.value)return 'เลือกวันที่รับเข้า';
@@ -835,10 +881,14 @@ function vReceipts(host){
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
         if(prod==='cement'&&!e.source.value)return {focus:'f_source'};
-        if(prod==='cement'){var tw=wt.weight,wm=tw>RCV_MAX?'มากกว่า '+RCV_MAX+' ตัน':tw<RCV_MIN?'น้อยกว่า '+RCV_MIN+' ตัน':'';
-          if(wm&&f.dataset.warned!==String(tw)){f.dataset.warned=String(tw);return 'แจ้งเตือน: น้ำหนักปูนรวมเที่ยวนี้ '+nf(tw)+' ตัน '+wm+' (ปกติ '+RCV_MIN+'-'+RCV_MAX+' ตัน) ตรวจสอบอีกครั้ง ถ้าถูกต้องกด “บันทึก” อีกครั้งเพื่อยืนยัน'}}
+        var tw=wt.weight;
+        if(prod==='cement'&&tw<RCV_MIN&&f.dataset.warned!==String(tw)){f.dataset.warned=String(tw);return 'แจ้งเตือน: น้ำหนักปูนรวมเที่ยวนี้ '+nf(tw)+' ตัน น้อยกว่า '+RCV_MIN+' ตัน (ปกติ '+RCV_MIN+'-'+RCV_MAX+' ตัน) ตรวจสอบอีกครั้ง ถ้าถูกต้องกด “บันทึก” อีกครั้งเพื่อยืนยัน'}
+        var sure=tw>RCV_MAX?askSure('เที่ยวนี้รับสินค้าเข้าจำนวน '+nf(tw)+' ตัน ถูกต้องหรือไม่?','ถูกต้อง บันทึก','ไม่ถูกต้อง กลับไปแก้ไข'):Promise.resolve(true);
+        return sure.then(function(ok){if(!ok)return {focus:'f_docNo'};return save()});
+        function save(){
         var o=Object.assign({date:e.date.value,time:tm,docNo:e.docNo.value.trim(),motherPlate:e.motherPlate.value.trim(),trailerPlate:e.trailerPlate.value.trim(),product:prod,productName:pOf(prod,rec.productName).name,source:prod==='cement'?e.source.value:'',remark:e.remark.value.trim()},wt);
-        return rec.id?db.doc('receipts/'+rec.id).update(o):db.collection('receipts').add(Object.assign(o,stamp()));
+        return rec.id?db.doc('receipts/'+rec.id).update(withEditLog('receipts',rec,o)):db.collection('receipts').add(Object.assign(o,stamp()));
+        }
       }});
   }
   return {update:update,
@@ -885,8 +935,9 @@ function vDispatch(host){
     if(!inPeriod(r.date,F.dm)||!base(r))return false;
     if(F.dr==='wait'&&isRet(r))return false;if(F.dr==='done'&&!isRet(r))return false;return true})}
   function retRows(){return S.dispatches.filter(function(r){return isRet(r)&&inPeriod(retDate(r),F.dm)&&base(r)}).sort(function(a,b){return retKey(b).localeCompare(retKey(a))})}
-  var cols=[C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,C.cs,
-    {h:'สถานะเอกสาร',f:function(r){return isRet(r)?retChip(r):'<span class="chip warn">รอรับคืนเอกสาร</span>'}},
+  var cols=[C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
+    {h:'สถานะเอกสาร',f:function(r){var top=r.csDoc?'<div>'+csNo(r.csDoc)+'</div><span class="sub nw">'+esc(r.csByName||'')+' · '+fmtDT(r.csDate,r.csTime)+'</span>':'<div><span class="chip bad">รอบันทึก CRS</span></div>';
+      return top+'<div style="margin-top:4px">'+(isRet(r)?retChip(r):'<span class="chip warn">รอรับคืนเอกสาร</span>')+'</div>'}},
     C.sys,
     {h:'',cls:'actions',f:function(r){var a='';
       if(!isRet(r)&&r.csDoc&&P.ret(user))a+='<button class="btn sm" data-act="ret1" data-id="'+r.id+'">รับคืนเอกสาร</button>';
@@ -957,7 +1008,7 @@ function vDispatch(host){
         }else{if(e.freight.value==='')return {focus:'f_freight',msg:'กรอกค่าขนส่งเหมา (บาท/เที่ยว) ก่อนบันทึก'};freight=parseFloat(e.freight.value);if(!(freight>0))return 'ค่าขนส่งต้องมากกว่า 0'}
         var o=Object.assign({date:e.date.value,time:tm,truckId:t.id,plate:t.plate,driver:t.driver||'',product:prod,productName:pOf(prod,rec.productName).name,trips:1,route:route,rate:rate,freight:freight,customer:customer,
           transportDoc:e.transportDoc.value.trim(),dispatchDoc:e.dispatchDoc.value.trim(),remark:e.remark.value.trim()},wt);
-        return rec.id?db.doc('dispatches/'+rec.id).update(o):db.collection('dispatches').add(Object.assign(o,stamp()));
+        return rec.id?db.doc('dispatches/'+rec.id).update(withEditLog('dispatches',rec,o)):db.collection('dispatches').add(Object.assign(o,stamp()));
       }});
   }
   return {update:update,
@@ -983,14 +1034,24 @@ function vDispatch(host){
 
 /* ---------- CRS document ---------- */
 function csForm(rec){
+  var cd=rec.csDate||todayISO(),ct0=rec.csDate?String(rec.csTime||'').replace(':','.'):nowTime();
   openModal('แก้ไขเลขที่ CRS',
     '<p class="full" style="margin:0">รถ '+esc(rec.plate)+' · '+fmtDate(rec.date)+' · '+esc(pName(rec))+'</p>'+
-    fld('เลขที่ CRS','csDoc',{value:rec.csDoc,req:1,full:1})+fld('วันที่บันทึก','csDate',{type:'date',value:rec.csDate||todayISO(),req:1})+fld('เวลา (24 ชม.) เช่น 13.15','csTime',{value:rec.csDate?String(rec.csTime||'').replace(':','.'):nowTime(),ph:'13.15'})+
+    fld('เลขที่ CRS','csDoc',{value:rec.csDoc,req:1,full:1})+
+    '<div class="f"><span>วันที่บันทึก</span><div class="readonly">'+esc(fmtDate(cd))+'</div></div>'+
+    '<div class="f"><span>เวลา</span><div class="readonly">'+esc(ct0||'–')+(ct0?' น.':'')+'</div></div>'+
     '<div class="f full"><span>ผู้บันทึก</span><div class="readonly">'+esc(rec.csByName||user.name)+'</div></div>'+
-    '<p class="hint full">ระบบบันทึกวันและเวลาที่ลงข้อมูลในระบบให้เองเมื่อกดบันทึก</p>',
-    {onSubmit:function(f){var e=f.elements;if(!e.csDoc.value.trim())return 'กรอกเลขที่ CRS';if(!e.csDate.value)return 'เลือกวันที่บันทึก';
-      var ct=normTime(e.csTime.value);if(ct===null)return TIME_ERR;
-      return db.doc('dispatches/'+rec.id).update({csDoc:e.csDoc.value.trim(),csDate:e.csDate.value,csTime:ct,csById:rec.csById||user.id,csByName:rec.csByName||user.name,csAt:new Date().toISOString()})}});
+    '<div class="f full"><span>รายละเอียดแก้ไข'+(rec.csDoc?' *':'')+'</span><textarea name="csNote" id="f_csNote" placeholder="เช่น แก้เลข CRS ที่พิมพ์ผิด">'+esc(rec.csEditNote||'')+'</textarea></div>'+
+    '<p class="hint full">วันที่และเวลาบันทึก CRS แก้ไขไม่ได้ ระบบเก็บประวัติการแก้ไขไว้ในรายการให้อัตโนมัติ</p>',
+    {onSubmit:function(f){var e=f.elements;var v=e.csDoc.value.trim();if(!v)return 'กรอกเลขที่ CRS';
+      var note=e.csNote.value.trim(),changed=v!==String(rec.csDoc||'').trim();
+      if(docTaken(S.dispatches,'csDoc',v,rec.id))return 'เลข CRS “'+v+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
+      if(rec.csDoc&&changed&&!note)return {focus:'f_csNote',msg:'กรอกรายละเอียดแก้ไขก่อนบันทึก'};
+      var u={csDoc:v,csDate:cd,csTime:normTime(ct0)||'',csById:rec.csById||user.id,csByName:rec.csByName||user.name,csAt:rec.csAt||new Date().toISOString()};
+      if(rec.csDoc&&(changed||note)){var log=(rec.editLog||[]).slice();
+        log.push({n:log.length+1,by:user.name,byId:user.id,at:new Date().toISOString(),changes:changed?[{f:'เลขที่ CRS',from:String(rec.csDoc),to:v}]:[],note:note});
+        u.editLog=log;u.csEditNote=note}
+      return db.doc('dispatches/'+rec.id).update(u)}});
 }
 function canEditCs(r){return P.cs(user)&&!r.approved&&(user.role==='admin'||r.csDate===todayISO())}
 function vTask(host){
@@ -1002,10 +1063,10 @@ function vTask(host){
   function base(r,d){return (st.m==='all'||(d||'').slice(0,7)===st.m)&&(st.t==='all'||r.truckId===st.t)&&matchQ(r,st.q)}
   function rows1(){return ascDisp(S.dispatches.filter(function(r){return !r.csDoc&&base(r,r.date)}))}
   function rows2(){return S.dispatches.filter(function(r){return r.csDoc&&base(r,r.csDate||r.date)}).sort(function(a,b){return String(b.csAt||b.csDate||'').localeCompare(String(a.csAt||a.csDate||''))})}
-  var c1=[C.date(),C.tdoc,C.ddoc,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
-    {h:'เลขที่ CRS',f:function(r){return P.cs(user)?'<span class="csbox"><input class="csin" data-id="'+r.id+'" data-enter="cssave" placeholder="เลข CRS (Enter)" aria-label="เลขที่ CRS" autocomplete="off"></span>':'<span class="chip warn">ยังไม่มี</span>'}}];
+  var c1=[C.date(),C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
+    {h:'เลขที่ CRS',f:function(r){return P.cs(user)?'<span class="csbox"><input class="csin" data-id="'+r.id+'" data-enter="cssave" aria-label="เลขที่ CRS" autocomplete="off"></span>':'<span class="chip warn">ยังไม่มี</span>'}}];
   var c2=[{h:'วันที่บันทึก CRS',f:function(r){return fmtDT(r.csDate,r.csTime)+'<span class="sub nw">'+esc(r.csByName||'–')+(r.csAt?' · ในระบบ '+fmtTs(r.csAt):'')+'</span>'}},
-    {h:'เลขที่ CRS',f:function(r){return csNo(r.csDoc)}},C.tdoc,C.ddoc,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
+    {h:'เลขที่ CRS',f:function(r){return csNo(r.csDoc)+editLogHtml(r)}},C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.rem,
     {h:'',cls:'actions',f:function(r){return canEditCs(r)?'<button class="btn sm" data-act="csedit" data-id="'+r.id+'">แก้ไข / บันทึกซ้ำ</button>':''}}];
   function update(){
     $('#tm').innerHTML=monthOpts(S.dispatches,st.m,true);$('#tm').value=st.m;$('#tt').innerHTML=truckFilterOpts(st.t);$('#tt').value=st.t;
@@ -1036,7 +1097,7 @@ function vTask(host){
 }
 
 /* ---------- verify and approve ---------- */
-function apvReady(r){return !!r.csDoc&&isRet(r)}
+function apvReady(r){return !!r.csDoc&&isRet(r)&&!!r.invoiceNo}
 function invView(r){return '<b>'+esc(r.invoiceNo)+'</b>'+(r.invoiceAt?'<span class="sub nw" title="'+esc('บันทึกโดย '+(r.invoiceByName||'–'))+'">'+fmtTs(r.invoiceAt)+'</span>':'')}
 function vApprove(host){
   var invEdit={};
@@ -1055,11 +1116,11 @@ function vApprove(host){
       var has=!!r.invoiceNo;
       if(!P.approve(user))return has?invView(r):'<span class="muted">–</span>';
       if(has&&!invEdit[r.id])return invView(r)+' <button type="button" class="btn sm" data-act="invedit" data-id="'+r.id+'">แก้ไข</button>';
-      return '<span class="csbox"><input class="invin" data-id="'+r.id+'" data-enter="invsave" placeholder="เลข Invoice (Enter)" aria-label="เลข Invoice" autocomplete="off" value="'+esc(has?r.invoiceNo:'')+'"></span>'}},
+      return '<span class="csbox"><input class="invin" data-id="'+r.id+'" data-enter="invsave" aria-label="เลข Invoice" autocomplete="off" value="'+esc(has?r.invoiceNo:'')+'"></span>'}},
     {h:'สถานะเอกสาร',f:retChip},
     {h:'',cls:'actions',f:function(r){
       if(!P.approve(user))return '';
-      return apvReady(r)?'<button class="btn sm primary" data-act="apv1" data-id="'+r.id+'">อนุมัติ</button>':!r.csDoc?'<span class="chip off" title="ต้องบันทึกเลข CRS ที่เมนู บันทึกเอกสาร CRS ก่อน">รอเลข CRS</span>':'<span class="chip off" title="ต้องรับคืนเอกสารก่อน">รอรับคืนเอกสาร</span>'}}];
+      return apvReady(r)?'<button class="btn sm primary" data-act="apv1" data-id="'+r.id+'">อนุมัติ</button>':!r.csDoc?'<span class="chip off" title="ต้องบันทึกเลข CRS ที่เมนู บันทึกเอกสาร CRS ก่อน">รอเลข CRS</span>':!isRet(r)?'<span class="chip off" title="ต้องรับคืนเอกสารก่อน">รอรับคืนเอกสาร</span>':'<span class="chip off" title="ต้องบันทึกเลข Invoice ก่อน">รอเลข Invoice</span>'}}];
   var c2=[{h:'วันที่อนุมัติ',f:function(r){return fmtTs(r.approvedAt)+'<span class="sub nw">'+esc(r.approvedByName||'–')+'</span>'}},
     C.date(),C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,
     {h:'เลขที่ CRS',f:function(r){return r.csDoc?csNo(r.csDoc):'<span class="muted">–</span>'}},
@@ -1499,7 +1560,7 @@ function clrInit(){
     var d=[];
     if(o.r.length)saveCsv('สำรองรับเข้า-'+nm+'.csv',bkRcv(sortRecs(o.r)));
     if(o.d.length)saveCsv('สำรองจ่ายออก-'+nm+'.csv',bkDisp(sortRecs(o.d)));
-    if(o.x.length)saveCsv('สำรองรายการหัก-'+nm+'.csv',[['เดือน','รถร่วม','ค่าเช่า GPS','ค่าประกันภัยสินค้า','ค่าน้ำมัน','ค่าเงินกู้ยืม','ค่าสินค้าเสียหาย','ค่าฝึกอบรม','หมายเหตุ']].concat(o.x.slice().sort(function(a,b){return String(a.month).localeCompare(String(b.month))}).map(function(x){var t=byId(S.trucks,x.truckId);return [x.month,t?t.plate:x.truckId,x.gps,x.insurance,x.fuel,x.loan,x.damage,x.training,x.note]})));
+    if(o.x.length)saveCsv('สำรองรายการหัก-'+nm+'.csv',[['เดือน','รถร่วม','ค่าเช่า GPS','ค่าประกันภัยสินค้า','ค่าน้ำมัน','รายการหนี้ของพนักงาน','ค่าสินค้าเสียหาย','ค่าฝึกอบรม','หักเงินสะสม','หมายเหตุ']].concat(o.x.slice().sort(function(a,b){return String(a.month).localeCompare(String(b.month))}).map(function(x){var t=byId(S.trucks,x.truckId);return [x.month,t?t.plate:x.truckId,x.gps,x.insurance,x.fuel,x.loan,x.damage,x.training,x.savings,x.note]})));
     if(o.j.length)saveCsv('สำรองปรับปรุงสต็อก-'+nm+'.csv',[['วันที่','สินค้า/ประเภท','จำนวน(ตัน)','เหตุผล','ผู้บันทึก','วันที่ในระบบ']].concat(o.j.map(function(a){return [a.date,keyFull(a.key),a.qty,a.reason,a.by,a.at]})))}
   return {update:update,
     change:function(t){if(/^c_/.test(t.id))preview()},
@@ -1615,8 +1676,14 @@ function vRepReceipts(h){return vRep(h,'receipts')}
 function vRepDispatch(h){return vRep(h,'dispatch')}
 
 /* ---------- pay report: per truck, trips by date, then freight minus service fee and deductions ---------- */
-var DEDS=[['gps','ค่าเช่า GPS รายเดือน'],['insurance','ค่าประกันภัยสินค้ารายเดือน'],['fuel','ค่าน้ำมัน'],['loan','ค่าเงินกู้ยืม'],['damage','ค่าสินค้าเสียหายจากการขนส่ง'],['training','ค่าฝึกอบรม']];
-var DEDIN=['gps','insurance','fuel','loan','damage','training'];
+var DEDS=[['gps','ค่าเช่า GPS รายเดือน'],['insurance','ค่าประกันภัยสินค้ารายเดือน'],['fuel','ค่าน้ำมัน'],['loan','รายการหนี้ของพนักงาน'],['savings','หักเงินสะสมของพนักงานขับรถ']];
+var DEDIN=['gps','insurance','fuel','loan','savings'];
+/* driver savings: opening balance (truck.savingsOpen) + monthly deductions in - approved withdrawals out */
+function savIn(tid,before){return S.deductions.filter(function(x){return x.truckId===tid&&(+x.savings||0)>0&&(!before||String(x.month)<before)}).reduce(function(a,x){return a+(+x.savings||0)},0)}
+function savOut(tid,before){return S.savingsLog.filter(function(x){return x.truckId===tid&&x.status==='approved'&&(!before||String(x.date||'').slice(0,7)<before)}).reduce(function(a,x){return a+(+x.amount||0)},0)}
+function nextMon(m){var y=+m.slice(0,4),mo=+m.slice(5,7)+1;if(mo>12){mo=1;y++}return y+'-'+String(mo).padStart(2,'0')}
+function savPend(tid){return S.savingsLog.filter(function(x){return x.truckId===tid&&x.status==='pending'}).reduce(function(a,x){return a+(+x.amount||0)},0)}
+function savBal(tid,before){var t=byId(S.trucks,tid)||{};return Math.round(((+t.savingsOpen||0)+savIn(tid,before)-savOut(tid,before))*100)/100}
 function settle(month,forceId){
   var c=cfg();var map={};
   function mk(id){return map[id]=map[id]||{id:id,list:[]}}
@@ -1635,6 +1702,9 @@ function settle(month,forceId){
     var n=function(v){return v!=null&&v!==''?+v:0};
     DEDIN.forEach(function(q){m[q]=n(dd[q])});
     if(dd.gps==null||dd.gps==='')m.gps=t.gpsFee!=null&&t.gpsFee!==''?+t.gpsFee:c.gps;m.note=dd.note||'';
+    m.savBefore=Math.round(((+t.savingsOpen||0)+savIn(k,month)-savOut(k,nextMon(month)))*100)/100;m.savRoom=Math.max(0,Math.round((c.savingsCap-m.savBefore)*100)/100);m.savFull=m.savRoom<=0;
+    m.savings=(dd.savings==null||dd.savings==='')?Math.min(c.savingsDefault,m.savRoom):Math.min(+dd.savings||0,m.savRoom);
+    m.savAfter=Math.round((m.savBefore+m.savings)*100)/100;m.doc=byId(S.payDocs,month+'_'+k);
     m.ded=DEDIN.reduce(function(a,q){return a+m[q]},0);m.net=m.pay-m.ded;
     return m}).sort(function(a,b){return a.plate.localeCompare(b.plate,'th')});
 }
@@ -1645,17 +1715,20 @@ function vRepPay(host){
   '<div class="filters"><label>เดือน<select id="pm"></select></label><label>ทะเบียนรถร่วม<select id="pt"></select></label></div><div id="vbody"></div>';
   var can=P.ded(user);
   function overview(rows,m,c){
-    var T={trips:0,gross:0,fee:0,pay:0,gps:0,insurance:0,fuel:0,loan:0,damage:0,training:0,net:0};
-    var h='<div class="panel"><div class="tablewrap"><table><thead><tr><th>รถร่วม</th><th class="num">เที่ยว</th><th class="num">ค่าขนส่งรวม</th><th class="num">หัก '+nf(c.fee)+'%</th><th class="num">ยอดรวมจ่าย</th>'+DEDS.map(function(d){return '<th class="num">'+d[1]+'</th>'}).join('')+'<th class="num">ยอดคงเหลือที่ต้องจ่าย</th><th></th></tr></thead><tbody>';
-    if(!rows.length)h+='<tr><td colspan="14"><div class="empty">ยังไม่มีรายการจ่ายสินค้าในเดือนนี้</div></td></tr>';
+    var T={trips:0,gross:0,fee:0,pay:0,gps:0,insurance:0,fuel:0,loan:0,savings:0,net:0};
+    var h='<div class="panel"><div class="tablewrap"><table><thead><tr><th>รถร่วม</th><th class="num">เที่ยว</th><th class="num">ค่าขนส่งรวม</th><th class="num">หัก '+nf(c.fee)+'%</th><th class="num">ยอดรวมจ่าย</th>'+DEDS.map(function(d){return '<th class="num">'+d[1]+'</th>'}).join('')+'<th class="num">ยอดคงเหลือที่ต้องจ่าย</th><th>เอกสารจ่าย</th><th></th></tr></thead><tbody>';
+    if(!rows.length)h+='<tr><td colspan="16"><div class="empty">ยังไม่มีรายการจ่ายสินค้าในเดือนนี้</div></td></tr>';
     rows.forEach(function(r){Object.keys(T).forEach(function(k){T[k]+=(k==='trips'?r.trips:r[k])||0});
       h+='<tr><td><b>'+esc(r.plate)+'</b><span class="sub">'+esc(r.driver)+'</span></td><td class="num">'+r.trips+'<span class="sub nw">'+esc(tripsLine(r.tally))+'</span></td>'+
       '<td class="num">'+baht(r.gross)+(r.pendingN?'<span class="sub">รออนุมัติ '+r.pendingN+' เที่ยว</span>':'')+'</td><td class="num">'+baht(r.fee)+'</td><td class="num"><b>'+baht(r.pay)+'</b></td>'+
-      DEDS.map(function(d){return '<td class="num">'+baht(r[d[0]])+'</td>'}).join('')+
-      '<td class="num net'+(r.net<0?' neg':'')+'">'+baht(r.net)+'</td><td class="actions"><button class="btn sm" data-act="open" data-id="'+r.id+'">ดูเที่ยวงาน</button></td></tr>'});
-    h+='</tbody>'+(rows.length?'<tfoot><tr><td>รวม '+rows.length+' คัน</td><td class="num">'+T.trips+'</td><td class="num">'+baht(T.gross)+'</td><td class="num">'+baht(T.fee)+'</td><td class="num">'+baht(T.pay)+'</td>'+DEDS.map(function(d){return '<td class="num">'+baht(T[d[0]])+'</td>'}).join('')+'<td class="num">'+baht(T.net)+'</td><td></td></tr></tfoot>':'')+'</table></div></div>'+
+      DEDS.map(function(d){return '<td class="num">'+baht(r[d[0]])+(d[0]==='savings'?'<span class="sub nw">สะสม '+baht(r.savAfter)+'</span>':'')+'</td>'}).join('')+
+      '<td class="num net'+(r.net<0?' neg':'')+'">'+baht(r.net)+'</td><td>'+docChip(r)+'</td><td class="actions"><button class="btn sm" data-act="open" data-id="'+r.id+'">ดูเที่ยวงาน</button></td></tr>'});
+    h+='</tbody>'+(rows.length?'<tfoot><tr><td>รวม '+rows.length+' คัน</td><td class="num">'+T.trips+'</td><td class="num">'+baht(T.gross)+'</td><td class="num">'+baht(T.fee)+'</td><td class="num">'+baht(T.pay)+'</td>'+DEDS.map(function(d){return '<td class="num">'+baht(T[d[0]])+'</td>'}).join('')+'<td class="num">'+baht(T.net)+'</td><td></td><td></td></tr></tfoot>':'')+'</table></div></div>'+
+    (can&&rows.length?'<div style="margin:12px 0"><button class="btn primary" data-act="mkall">สร้างเอกสารการจ่ายรถร่วมทุกคัน ('+rows.filter(function(r){return !r.doc}).length+' คันที่ยังไม่มีเอกสาร)</button></div>':'')+
     '<p class="note">เลือกทะเบียนรถร่วมด้านบนหรือกด “ดูเที่ยวงาน” เพื่อดูรายละเอียดแต่ละเที่ยวและกรอกรายการหัก · นับเฉพาะเที่ยวที่อนุมัติแล้ว</p>';
     return h}
+  function docStale(r){var d=r.doc;return !!d&&(Math.abs((+d.net||0)-r.net)>0.004||Math.abs((+d.gross||0)-r.gross)>0.004||(+d.trips||0)!==r.trips)}
+  function docChip(r){if(!r.doc)return '<span class="chip off">ยังไม่ทำเอกสาร</span>';return '<b>'+esc(r.doc.docNo)+'</b>'+(docStale(r)?'<span class="sub"><span class="chip warn">ข้อมูลเปลี่ยนหลังทำเอกสาร</span></span>':'')}
   function detail(r,m,c){
     var all=ascRecs(r.list);
     var body=all.map(function(d){var ap=!!d.approved;var fr=+d.freight||0;var fee=fr*c.fee/100;
@@ -1678,12 +1751,26 @@ function vRepPay(host){
       '<tr><td>หัก ค่าบริการ '+nf(c.fee)+'%</td><td class="num">'+baht(r.fee)+'</td></tr>'+
       '<tr class="tot"><td>ยอดรวมจ่าย</td><td class="num" id="sv_pay">'+baht(r.pay)+'</td></tr>'+
       '<tr class="hd"><td colspan="2">รายการหัก</td></tr>'+
-      DEDIN.map(function(k){return '<tr><td>'+DEDS.filter(function(d){return d[0]===k})[0][1]+'</td><td class="num">'+inp(k)+'</td></tr>'}).join('')+
+      DEDIN.map(function(k){
+        if(k==='savings')return '<tr><td>'+DEDS.filter(function(d){return d[0]===k})[0][1]+'</td><td class="num">'+(can&&!r.savFull?'<input class="ded" type="number" step="0.01" min="0" max="'+r.savRoom+'" data-ded="savings" value="'+(r.savings||'')+'" placeholder="0" aria-label="หักเงินสะสม">':baht(r.savings))+
+          '<span class="sub" id="sv_savtxt">'+savTxt(r,r.savings)+'</span></td></tr>';
+        return '<tr><td>'+DEDS.filter(function(d){return d[0]===k})[0][1]+'</td><td class="num">'+inp(k)+'</td></tr>'}).join('')+
       '<tr class="tot"><td>รวมรายการหัก</td><td class="num" id="sv_ded">'+baht(r.ded)+'</td></tr>'+
       '<tr class="grand"><td>ยอดคงเหลือที่ต้องจ่าย</td><td class="num net'+(r.net<0?' neg':'')+'" id="sv_net">'+baht(r.net)+'</td></tr></tbody></table>'+
-      '<div class="f full" style="margin-top:12px"><span>หมายเหตุรายการหัก (เช่น เงินกู้ทำประกัน/พรบ. ค่าซ่อมรถ)</span><textarea id="f_note" data-note="1"'+(can?'':' readonly')+'>'+esc(r.note)+'</textarea></div>'+
-      (can?'<p class="note">กรอกรายการหักแล้วออกจากช่อง ระบบบันทึกให้เอง</p>':'')+'</div>';
+      '<div class="f full" style="margin-top:12px"><span>หมายเหตุรายการหัก (เช่น หนี้ทำประกัน/พรบ. ค่าซ่อมรถ)</span><textarea id="f_note" data-note="1"'+(can?'':' readonly')+'>'+esc(r.note)+'</textarea></div>'+
+      (can?'<p class="note">กรอกรายการหักแล้วออกจากช่อง ระบบบันทึกให้เอง</p>':'')+'</div>'+docPanel(r,m);
     return h}
+  function savTxt(r,v){var cap=cfg().savingsCap;v=Math.min(+v||0,r.savRoom);
+    if(r.savFull)return 'มีเงินสะสม '+baht(r.savBefore)+' บาท ครบ '+baht(cap)+' บาทแล้ว ไม่สามารถหักเงินสะสมเพิ่มได้';
+    return 'มีเงินสะสม '+baht(r.savBefore)+' บาท · หักเดือนนี้แล้วเป็น '+baht(r.savBefore+v)+' / '+baht(cap)+' บาท (หักได้อีกไม่เกิน '+baht(r.savRoom)+')'}
+  function docPanel(r,m){
+    var h='<div class="panel pad" style="margin-top:14px"><h3 style="margin:0 0 6px">เอกสารการจ่ายรถร่วม '+fmtMonth(m)+'</h3>';
+    if(r.doc){var d=r.doc;h+='<p style="margin:0 0 6px"><b>เลขที่ '+esc(d.docNo)+'</b> · ทำโดย '+esc(d.createdBy||'–')+' เมื่อ '+fmtTs(d.createdAt)+(d.updatedAt&&d.updatedAt!==d.createdAt?' · ปรับปรุงล่าสุดโดย '+esc(d.updatedBy||'–')+' เมื่อ '+fmtTs(d.updatedAt):'')+'</p>'+
+      '<p class="muted small" style="margin:0 0 8px">ยอดในเอกสาร: ค่าขนส่งรวม '+baht(d.gross)+' · รายการหัก '+baht(d.ded)+' · คงเหลือที่ต้องจ่าย <b>'+baht(d.net)+'</b></p>'+
+      (docStale(r)?'<p class="err" style="padding:0;margin:0 0 8px">ตัวเลขปัจจุบันเปลี่ยนไปจากเอกสาร (คงเหลือตอนนี้ '+baht(r.net)+') กด “ปรับปรุงเอกสาร” เพื่อบันทึกตามยอดล่าสุด</p>':'')+
+      (can?'<button class="btn" data-act="mkdoc" data-id="'+r.id+'">ปรับปรุงเอกสารตามยอดล่าสุด</button>':'')}
+    else h+='<p class="muted small" style="margin:0 0 8px">ยังไม่ได้ทำเอกสารการจ่ายของรถคันนี้ในเดือนนี้ เมื่อกดบันทึก ระบบเก็บยอดทั้งหมดไว้เป็นเอกสาร พร้อมเลขที่เอกสาร และบันทึกยอดหักเงินสะสมเข้าประวัติ</p>'+(can?'<button class="btn primary" data-act="mkdoc" data-id="'+r.id+'">บันทึกเอกสารการจ่ายรถร่วม</button>':'');
+    return h+'</div>'}
   function update(){
     var m=month();var c=cfg();$('#pm').innerHTML=monthOpts(S.dispatches,m,false);$('#pm').value=m;
     var tl=S.trucks.slice().sort(function(a,b){return a.plate.localeCompare(b.plate,'th')});
@@ -1692,10 +1779,14 @@ function vRepPay(host){
     if(st.truck==='all'){curR=null;$('#vbody').innerHTML=overview(settle(m),m,c)}
     else{curR=settle(m,st.truck).filter(function(x){return x.id===st.truck})[0];$('#vbody').innerHTML=detail(curR,m,c)}
   }
-  function recalc(){if(!curR)return;var sum=0;$$('.ded',$('#vbody')).forEach(function(i){var v=parseFloat(i.value);if(v>0)sum+=v});
+  function recalc(){if(!curR)return;var sum=0;$$('.ded',$('#vbody')).forEach(function(i){var v=parseFloat(i.value);if(i.dataset.ded==='savings'&&v>curR.savRoom){v=curR.savRoom;i.value=v}
+      if(i.dataset.ded==='savings'){var tx=$('#sv_savtxt');if(tx)tx.textContent=savTxt(curR,v>0?v:0)}
+      if(v>0)sum+=v});
+
+    if(!$('.ded[data-ded=savings]',$('#vbody')))sum+=curR.savings||0;
     $('#sv_ded').textContent=baht(sum);var n=curR.pay-sum;var e=$('#sv_net');e.textContent=baht(n);e.classList.toggle('neg',n<0)}
   function saveDed(key,val){
-    var m=month();var r=curR;if(!r)return Promise.resolve();var path='deductions/'+m+'_'+r.id;
+    var m=month();var r=curR;if(!r)return Promise.resolve();var path='deductions/'+m+'_'+r.id;if(key==='savings')val=Math.min(val,r.savRoom);
     var full={month:m,truckId:r.id,note:r.note,updatedBy:user.name,updatedAt:new Date().toISOString()};DEDIN.forEach(function(q){full[q]=r[q]});full[key]=val;
     var patch={};patch[key]=val;patch.updatedBy=user.name;patch.updatedAt=full.updatedAt;
     return db.doc(path).update(patch).catch(function(){return db.doc(path).set(full)});
@@ -1703,14 +1794,26 @@ function vRepPay(host){
   function lines(){
     var m=month();var c=cfg();
     if(st.truck==='all'){var rows=settle(m);
-      return {name:'จ่ายค่าขนส่งรถร่วม-'+m,rows:[['รถร่วม','คนขับ','ธนาคาร','เลขบัญชี','เที่ยว','ค่าขนส่งรวม','หักค่าบริการ','ยอดรวมจ่าย'].concat(DEDS.map(function(d){return d[1]}),['ยอดคงเหลือที่ต้องจ่าย','หมายเหตุ'])].concat(rows.map(function(r){
-        return [r.plate,r.driver,r.t.bank||'',r.t.account||'',r.trips,r.gross.toFixed(2),r.fee.toFixed(2),r.pay.toFixed(2)].concat(DEDS.map(function(d){return (r[d[0]]||0).toFixed(2)}),[r.net.toFixed(2),r.note])}))}}
+      return {name:'จ่ายค่าขนส่งรถร่วม-'+m,rows:[['รถร่วม','คนขับ','ธนาคาร','เลขบัญชี','เที่ยว','ค่าขนส่งรวม','หักค่าบริการ','ยอดรวมจ่าย'].concat(DEDS.map(function(d){return d[1]}),['ยอดคงเหลือที่ต้องจ่าย','เงินสะสมหลังหัก','เลขที่เอกสารจ่าย','หมายเหตุ'])].concat(rows.map(function(r){
+        return [r.plate,r.driver,r.t.bank||'',r.t.account||'',r.trips,r.gross.toFixed(2),r.fee.toFixed(2),r.pay.toFixed(2)].concat(DEDS.map(function(d){return (r[d[0]]||0).toFixed(2)}),[r.net.toFixed(2),r.savAfter.toFixed(2),r.doc?r.doc.docNo:'',r.note])}))}}
     var r=curR;if(!r)return null;
     var out=[['รถร่วม',r.plate,'คนขับ',r.driver,'เดือน',m],[],['วันที่จ่าย','เวลา','ต้นทาง-ปลายทาง','สินค้า','น้ำหนัก(ตัน)','Shipment','ใบจ่ายสินค้า','เลขที่ CRS','ค่าขนส่ง','หักค่าบริการ','สุทธิต่อเที่ยว','อนุมัติ']];
     ascRecs(r.list).forEach(function(d){var fr=+d.freight||0,fee=fr*c.fee/100;out.push([d.date,d.time,d.route,pName(d),W(d,'out'),d.transportDoc,d.dispatchDoc,d.csDoc,fr.toFixed(2),fee.toFixed(2),(fr-fee).toFixed(2),d.approved?'อนุมัติแล้ว':'รอตรวจสอบ(ไม่นำมาคิด)'])});
     out.push([],['ค่าขนส่งรวม',r.gross.toFixed(2)],['หักค่าบริการ',r.fee.toFixed(2)],['ยอดรวมจ่าย',r.pay.toFixed(2)]);
-    DEDS.forEach(function(d){out.push([d[1],(r[d[0]]||0).toFixed(2)])});out.push(['ยอดคงเหลือที่ต้องจ่าย',r.net.toFixed(2)],['หมายเหตุ',r.note]);
+    DEDS.forEach(function(d){out.push([d[1],(r[d[0]]||0).toFixed(2)])});out.push(['ยอดคงเหลือที่ต้องจ่าย',r.net.toFixed(2)],['เงินสะสมก่อนเดือนนี้',r.savBefore.toFixed(2)],['เงินสะสมหลังหักเดือนนี้',r.savAfter.toFixed(2)],['เลขที่เอกสารจ่าย',r.doc?r.doc.docNo:''],['หมายเหตุ',r.note]);
     return {name:'จ่ายค่าขนส่ง-'+r.plate+'-'+m,rows:out}}
+  function ensureDed(r,m){var path='deductions/'+m+'_'+r.id;var now=new Date().toISOString();
+    var full={month:m,truckId:r.id,note:r.note||'',updatedBy:user.name,updatedAt:now};DEDIN.forEach(function(q){if(q==='savings'&&r.savFull)return;full[q]=r[q]||0});
+    return db.doc(path).update(full).catch(function(){return db.doc(path).set(full)})}
+  function docNoFor(m){var yy=String((+m.slice(0,4)+543)%100).padStart(2,'0')+m.slice(5,7),mx=0;
+    S.payDocs.forEach(function(d){if(d.month===m){var n=parseInt(String(d.docNo||'').split('-').pop(),10);if(n>mx)mx=n}});return {pre:'PAY-'+yy+'-',max:mx}}
+  function buildDoc(r,m,c,old,no){var now=new Date().toISOString();var o={month:m,truckId:r.id,plate:r.plate,driver:r.driver,bank:r.t.bank||'',account:r.t.account||'',docNo:old?old.docNo:no,
+      trips:r.trips,tripsText:tripsLine(r.tally),tripIds:r.use.map(function(d){return d.id}),gross:r.gross,feePct:c.fee,fee:r.fee,pay:r.pay,ded:r.ded,net:r.net,note:r.note||'',
+      savBefore:r.savBefore,savAfter:r.savAfter,pendingN:r.pendingN,createdBy:old?old.createdBy:user.name,createdById:old?old.createdById:user.id,createdAt:old?old.createdAt:now,updatedBy:user.name,updatedAt:now,rev:(old&&old.rev||0)+1};
+    DEDIN.forEach(function(q){o[q]=r[q]||0});return o}
+  function makeDocs(list,m){var c=cfg();var base=docNoFor(m);var n=base.max;
+    return list.reduce(function(p,r){return p.then(function(){var old=r.doc||null;var no=old?null:base.pre+String(++n).padStart(3,'0');
+      return ensureDed(r,m).then(function(){return db.doc('payDocs/'+m+'_'+r.id).set(buildDoc(r,m,c,old,no))})})},Promise.resolve())}
   return {update:update,
     change:function(t){
       if(t.id==='pm'){st.month=t.value;update()}else if(t.id==='pt'){st.truck=t.value;update()}
@@ -1719,8 +1822,92 @@ function vRepPay(host){
     input:function(t){if(t.dataset.ded)recalc()},
     act:function(a,t){
       if(a==='open'){st.truck=t.dataset.id;update();window.scrollTo(0,0)}
+      else if(a==='mkdoc'){var r0=curR;if(!r0||!can)return;var m0=month();
+        var go=function(){return makeDocs([r0],m0).then(update)};
+        if(r0.pendingN)confirmModal('รถ '+r0.plate+' ยังมี '+r0.pendingN+' เที่ยวที่ยังไม่อนุมัติ จะไม่นำมาคิดในเอกสารนี้ บันทึกเอกสารต่อหรือไม่?','บันทึกเอกสาร',go,true);
+        else go().catch(failModal)}
+      else if(a==='mkall'){if(!can)return;var m1=month();var todo=settle(m1).filter(function(x){return !x.doc});if(!todo.length)return;
+        var pn=todo.reduce(function(a,x){return a+x.pendingN},0);
+        confirmModal('สร้างเอกสารการจ่ายรถร่วมเดือน '+fmtMonth(m1)+' จำนวน '+todo.length+' คัน (คันที่มีเอกสารแล้วจะไม่ถูกแก้)'+(pn?' · มี '+pn+' เที่ยวที่ยังไม่อนุมัติจะไม่นำมาคิด':''),'สร้างเอกสาร '+todo.length+' คัน',function(){return makeDocs(todo,m1).then(update)},true)}
       else if(a==='csv'){var l=lines();if(l)saveCsv(l.name+'.csv',l.rows)}
       else if(a==='print'){var m=month();printDoc('รายงานจ่ายค่าขนส่งรถร่วม '+fmtMonth(m)+(curR?' '+curR.plate:''),curR?'รถ '+curR.plate+' · '+curR.driver:'ภาพรวมทุกคัน')}}};
+}
+
+/* ---------- driver savings: balances, withdrawals (Admin approves every one) and in/out history ---------- */
+function vSavings(host){
+  F.sav=F.sav||{truck:'all'};var st=F.sav;var isAdmin=user.role==='admin';
+  host.innerHTML='<div class="vhead"><div><h1>เงินสะสมรถร่วม</h1><p class="muted small">ยอดเงินสะสมของพนักงานขับรถแต่ละคัน (ยกมา + หักรายเดือน − เบิกใช้) เพดานสูงสุดคนละ <span id="capt"></span> บาท · การเบิกใช้ต้องให้ Admin อนุมัติทุกครั้ง</p></div><div class="opts"><button class="btn" data-act="csv">ส่งออก CSV</button><button class="btn" data-act="print">Print</button></div></div>'+
+   '<div id="vbody"></div>';
+  function trucks(){return S.trucks.slice().sort(function(a,b){return a.plate.localeCompare(b.plate,'th')})}
+  function entries(tid){
+    var e=[];var t=byId(S.trucks,tid)||{};
+    if((+t.savingsOpen||0)>0)e.push({key:'0000-00',date:'',kind:'open',label:'เงินสะสมยกมา',amt:+t.savingsOpen,by:'Admin ตั้งค่า',ok:true});
+    S.deductions.forEach(function(x){if(x.truckId===tid&&(+x.savings||0)>0)e.push({key:x.month+'-99',date:fmtMonth(x.month),kind:'in',label:'หักเงินสะสมประจำเดือน '+fmtMonth(x.month),amt:+x.savings,by:x.updatedBy||'',ok:true})});
+    S.savingsLog.forEach(function(x){if(x.truckId===tid)e.push({key:String(x.date||'')+'~'+String(x.requestedAt||''),date:fmtDate(x.date),kind:'out',label:'เบิกใช้: '+(x.reason||'–'),amt:-(+x.amount||0),by:(x.requestedBy||'–')+(x.decidedBy?' · '+(x.status==='approved'?'อนุมัติโดย ':'ไม่อนุมัติโดย ')+x.decidedBy+' '+fmtTs(x.decidedAt):''),ok:x.status==='approved',status:x.status,id:x.id,note:x.decisionNote})});
+    e.sort(function(a,b){return a.key.localeCompare(b.key)});var run=0;
+    e.forEach(function(x){if(x.ok)run+=x.amt;x.run=Math.round(run*100)/100});return e}
+  function stChip(x){return x.kind!=='out'?'<span class="chip ok">'+(x.kind==='open'?'ยกมา':'เข้า')+'</span>':x.status==='approved'?'<span class="chip ok">เบิก (อนุมัติแล้ว)</span>':x.status==='rejected'?'<span class="chip bad">ไม่อนุมัติ</span>':'<span class="chip warn">รอ Admin อนุมัติ</span>'}
+  function build(){
+    var cap=cfg().savingsCap,ts=trucks();
+    var h='<div class="panel"><header><h3>ยอดเงินสะสมรายคัน</h3></header>'+tbl([
+      {h:'รถร่วม',f:function(t){return '<b>'+esc(t.plate)+'</b><span class="sub">'+esc(t.driver||'')+'</span>'}},
+      {h:'ยกมา',cls:'num',f:function(t){return baht(t.savingsOpen)}},
+      {h:'เข้า (หักรายเดือน)',cls:'num',f:function(t){return baht(savIn(t.id))}},
+      {h:'ออก (เบิกแล้ว)',cls:'num',f:function(t){return baht(savOut(t.id))}},
+      {h:'คงเหลือ',cls:'num',f:function(t){var b=savBal(t.id);return '<b>'+baht(b)+'</b>'+(b>=cap?'<span class="sub"><span class="chip ok">ครบเพดาน</span></span>':'')}},
+      {h:'รอ Admin อนุมัติเบิก',cls:'num',f:function(t){var p=savPend(t.id);return p?'<span class="chip warn">'+baht(p)+'</span>':''}},
+      {h:'',cls:'actions',f:function(t){return '<button class="btn sm" data-act="hist" data-id="'+t.id+'">ดูประวัติ</button><button class="btn sm primary" data-act="wd" data-id="'+t.id+'">ขอเบิก</button>'}}],ts,{pg:'sv1',empty:'ยังไม่มีรถร่วม'})+'</div>';
+    var pend=S.savingsLog.filter(function(x){return x.status==='pending'}).sort(function(a,b){return String(a.requestedAt||'').localeCompare(String(b.requestedAt||''))});
+    h+='<div class="panel" style="margin-top:14px"><header><h3>คำขอเบิกเงินสะสมที่รออนุมัติ ('+pend.length+')</h3></header>'+tbl([
+      {h:'วันที่ขอเบิก',f:function(x){return fmtDate(x.date)+'<span class="sub nw">'+esc(x.requestedBy||'–')+' · '+fmtTs(x.requestedAt)+'</span>'}},
+      {h:'รถร่วม',f:function(x){return '<b>'+esc(x.plate||'–')+'</b>'}},
+      {h:'จำนวนเงิน',cls:'num',f:function(x){return baht(x.amount)}},
+      {h:'เหตุผล',cls:'wrapc',f:function(x){return esc(x.reason||'')}},
+      {h:'',cls:'actions',f:function(x){return isAdmin?'<button class="btn sm primary" data-act="wdok" data-id="'+x.id+'">อนุมัติ</button><button class="btn sm danger" data-act="wdno" data-id="'+x.id+'">ไม่อนุมัติ</button>':'<span class="chip off">รอ Admin</span>'}}],pend,{pg:'sv2',empty:'ไม่มีคำขอเบิกที่รออนุมัติ'})+'</div>';
+    var tid=st.truck;var list=[];
+    if(tid==='all')ts.forEach(function(t){entries(t.id).forEach(function(x){x.plate=t.plate;list.push(x)})});else{var t0=byId(S.trucks,tid);entries(tid).forEach(function(x){x.plate=t0?t0.plate:'';list.push(x)})}
+    list.sort(function(a,b){return b.key.localeCompare(a.key)});cur=list;
+    h+='<div class="panel" style="margin-top:14px"><header><h3>ประวัติเงินสะสมเข้า-ออก</h3><label style="margin-left:auto">รถร่วม <select id="svt"><option value="all">ทุกคัน</option>'+ts.map(function(t){return '<option value="'+t.id+'"'+(tid===t.id?' selected':'')+'>'+esc(t.plate)+' · '+esc(t.driver||'')+'</option>'}).join('')+'</select></label></header>'+tbl([
+      {h:'วันที่/เดือน',f:function(x){return esc(x.date||'–')}},
+      {h:'รถร่วม',f:function(x){return '<b>'+esc(x.plate)+'</b>'}},
+      {h:'รายการ',cls:'wrapc',f:function(x){return stChip(x)+' '+esc(x.label)+(x.note?'<span class="sub">'+esc(x.note)+'</span>':'')}},
+      {h:'จำนวนเงิน',cls:'num',f:function(x){return '<span class="'+(x.amt<0?'neg':'')+'">'+(x.ok?(x.amt<0?'−':'+')+baht(Math.abs(x.amt)):'('+baht(Math.abs(x.amt))+')')+'</span>'}},
+      {h:'คงเหลือสะสม',cls:'num',f:function(x){return tid==='all'?'':(x.ok?baht(x.run):'')}},
+      {h:'ผู้ทำรายการ',cls:'wrapc',f:function(x){return esc(x.by||'')}}],list,{pg:'sv3',empty:'ยังไม่มีประวัติเงินสะสม'})+'</div>';
+    return h}
+  var cur=[];
+  function update(){$('#capt').textContent=baht(cfg().savingsCap);$('#vbody').innerHTML=build()}
+  function wdForm(tid){
+    var ts=trucks();var t0=byId(S.trucks,tid)||ts[0];if(!t0)return;
+    openModal('ขอเบิกเงินสะสมรถร่วม',
+      selFld('รถร่วม','truck',ts.map(function(t){return '<option value="'+t.id+'"'+(t.id===t0.id?' selected':'')+'>'+esc(t.plate)+' · '+esc(t.driver||'')+'</option>'}).join(''),{full:1,req:1})+
+      '<p class="hint full" id="wdbal"></p>'+
+      fld('วันที่เบิก','date',{type:'date',value:todayISO(),req:1})+fld('จำนวนเงินที่เบิก (บาท)','amount',{type:'number',step:'0.01',min:0,req:1})+
+      '<div class="f full"><span>เหตุผล / รายละเอียดการเบิก *</span><textarea name="reason" id="f_reason"></textarea></div>'+
+      '<p class="hint full">คำขอนี้จะอยู่สถานะ “รอ Admin อนุมัติ” ยอดเงินสะสมจะลดลงเมื่อ Admin อนุมัติแล้วเท่านั้น</p>',
+      {submit:'ส่งคำขอเบิก',
+       init:function(f){function sh(){var id=f.elements.truck.value;var b=savBal(id),p=savPend(id);$('#wdbal').textContent='เงินสะสมคงเหลือ '+baht(b)+' บาท'+(p?' · มีคำขอรออนุมัติ '+baht(p)+' บาท':'')+' · เบิกได้ไม่เกิน '+baht(Math.max(0,b-p))+' บาท'}
+         f.elements.truck.addEventListener('change',sh);sh()},
+       onSubmit:function(f){var e=f.elements;var t=byId(S.trucks,e.truck.value);if(!t)return 'เลือกรถร่วม';
+         var amt=parseFloat(e.amount.value);if(!(amt>0))return {focus:'f_amount',msg:'กรอกจำนวนเงินที่เบิก'};
+         var room=Math.round((savBal(t.id)-savPend(t.id))*100)/100;if(amt>room+0.0001)return 'เบิกเกินยอดเงินสะสมที่เหลือ (เบิกได้ไม่เกิน '+baht(Math.max(0,room))+' บาท)';
+         if(!e.date.value)return 'เลือกวันที่เบิก';var rs=e.reason.value.trim();if(!rs)return {focus:'f_reason',msg:'กรอกเหตุผลการเบิก'};
+         return db.collection('savingsLog').add({truckId:t.id,plate:t.plate,driver:t.driver||'',date:e.date.value,amount:amt,reason:rs,status:'pending',requestedBy:user.name,requestedById:user.id,requestedAt:new Date().toISOString()})}})}
+  function decide(id,ok){var x=byId(S.savingsLog,id);if(!x||!isAdmin||x.status!=='pending')return;
+    if(ok){var bal=savBal(x.truckId);if((+x.amount||0)>bal+0.0001){failMsg('ยอดเงินสะสมคงเหลือ '+baht(bal)+' บาท ไม่พอสำหรับเบิก '+baht(x.amount)+' บาท');return}
+      confirmModal('อนุมัติให้ '+x.plate+' เบิกเงินสะสม '+baht(x.amount)+' บาท ('+x.reason+') ?','อนุมัติเบิก',function(){return db.doc('savingsLog/'+id).update({status:'approved',decidedBy:user.name,decidedById:user.id,decidedAt:new Date().toISOString()})},true)}
+    else openModal('ไม่อนุมัติการเบิก','<p class="full" style="margin:0">'+esc(x.plate)+' · '+baht(x.amount)+' บาท · '+esc(x.reason||'')+'</p><div class="f full"><span>เหตุผลที่ไม่อนุมัติ</span><textarea name="why" id="f_why"></textarea></div>',
+      {submit:'ไม่อนุมัติ',danger:true,onSubmit:function(f){return db.doc('savingsLog/'+id).update({status:'rejected',decidedBy:user.name,decidedById:user.id,decidedAt:new Date().toISOString(),decisionNote:f.elements.why.value.trim()})}})}
+  function failMsg(m){openModal('ทำรายการไม่ได้','<p class="full" style="margin:0">'+esc(m)+'</p>',{submit:'ปิด',onSubmit:function(){return null}})}
+  function lines(){var tid=st.truck;var rows=[['รถร่วม','วันที่/เดือน','รายการ','สถานะ','จำนวนเงิน','คงเหลือสะสม','ผู้ทำรายการ']];
+    cur.slice().reverse().forEach(function(x){rows.push([x.plate,x.date,x.label,x.kind==='out'?(x.status==='approved'?'อนุมัติแล้ว':x.status==='rejected'?'ไม่อนุมัติ':'รออนุมัติ'):(x.kind==='open'?'ยกมา':'เข้า'),(x.ok?x.amt:0).toFixed(2),tid==='all'||!x.ok?'':x.run.toFixed(2),x.by])});return rows}
+  return {update:update,
+    change:function(t){if(t.id==='svt'){st.truck=t.value;update()}},
+    act:function(a,t){
+      if(a==='wd')wdForm(t.dataset.id);else if(a==='hist'){st.truck=t.dataset.id;update();var el=$('#svt');if(el)el.scrollIntoView()}
+      else if(a==='wdok')decide(t.dataset.id,true);else if(a==='wdno')decide(t.dataset.id,false);
+      else if(a==='csv')saveCsv('เงินสะสมรถร่วม-'+todayISO()+'.csv',lines());
+      else if(a==='print')printDoc('เงินสะสมรถร่วม',st.truck==='all'?'ทุกคัน':((byId(S.trucks,st.truck)||{}).plate||''))}};
 }
 
 /* ---------- Dashboard ---------- */
@@ -2006,14 +2193,14 @@ function vSetTrucks(host){
   function truckForm(t){
     t=t||{};var ph={driverPhoto:t.driverPhoto||'',truckPhoto:t.truckPhoto||''};
     openModal(t.id?'แก้ไขรถร่วม':'เพิ่มรถร่วม',
-      fld('ทะเบียนรถ','plate',{value:t.plate,req:1})+fld('ชื่อคนขับ','driver',{value:t.driver,req:1})+fld('เบอร์โทรศัพท์','phone',{value:t.phone,type:'tel'})+selFld('ชื่อธนาคาร','bank',bankOpts(t))+fld('เลขบัญชีธนาคาร','account',{value:t.account})+fld('เลขบัตรเติมน้ำมัน (1 คัน 1 ใบ)','fuelCard',{value:t.fuelCard})+
+      fld('ทะเบียนรถ','plate',{value:t.plate,req:1})+fld('ชื่อคนขับ','driver',{value:t.driver,req:1})+fld('เบอร์โทรศัพท์','phone',{value:t.phone,type:'tel'})+selFld('ชื่อธนาคาร','bank',bankOpts(t))+fld('เลขบัญชีธนาคาร','account',{value:t.account})+fld('เงินสะสมยกมา (บาท)','savingsOpen',{type:'number',step:'0.01',min:0,value:t.savingsOpen})+fld('เลขบัตรเติมน้ำมัน (1 คัน 1 ใบ)','fuelCard',{value:t.fuelCard})+
       '<label class="f"><span>สถานะ</span><select name="active" id="f_active"><option value="1"'+(t.active!==false?' selected':'')+'>ใช้งาน</option><option value="0"'+(t.active===false?' selected':'')+'>เลิกใช้</option></select></label>'+
       photoField('รูปคนขับ (1 รูป)','driverPhoto',ph.driverPhoto)+photoField('รูปรถ (1 รูป)','truckPhoto',ph.truckPhoto),
       {wide:true,init:function(f){bindPhoto(f,'driverPhoto',ph,'fill');bindPhoto(f,'truckPhoto',ph,'fit')},
        onSubmit:function(f){var e=f.elements;var plate=e.plate.value.trim();
         if(!plate)return 'กรอกทะเบียนรถ';if(!e.driver.value.trim())return 'กรอกชื่อคนขับ';
         if(S.trucks.some(function(x){return x.plate===plate&&x.id!==t.id}))return 'ทะเบียนนี้มีอยู่แล้ว';
-        var o={plate:plate,driver:e.driver.value.trim(),phone:e.phone.value.trim(),bank:e.bank.value.trim(),account:e.account.value.trim(),fuelCard:e.fuelCard.value.trim(),active:e.active.value==='1',driverPhoto:ph.driverPhoto,truckPhoto:ph.truckPhoto};
+        var o={plate:plate,driver:e.driver.value.trim(),phone:e.phone.value.trim(),bank:e.bank.value.trim(),account:e.account.value.trim(),fuelCard:e.fuelCard.value.trim(),savingsOpen:e.savingsOpen.value===''?0:Math.max(0,parseFloat(e.savingsOpen.value)||0),active:e.active.value==='1',driverPhoto:ph.driverPhoto,truckPhoto:ph.truckPhoto};
         return t.id?db.doc('trucks/'+t.id).update(o):db.collection('trucks').add(o)}});
   }
   return {update:update,act:function(a,t){
@@ -2148,15 +2335,18 @@ function vSetProducts(host){
 function vSetRates(host){
   host.innerHTML='<div class="vhead"><div><h1>ตั้งค่าอื่นๆ</h1><p class="muted small">ค่าบริการที่หักจากค่าขนส่ง และการสำรองข้อมูลเป็น CSV (ค่าเช่า GPS กรอกรายคันรายเดือนที่ รายงาน &gt; รายงานจ่ายค่าขนส่งรถร่วม)</p></div></div>'+
    '<div class="panel pad" style="margin-bottom:14px"><h3>อัตราค่าบริการ</h3><form id="cfgform" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;align-items:end">'+
-   fld('ค่าบริการหักจากค่าขนส่ง (%)','fee',{type:'number',step:'0.01',min:0})+
+   fld('ค่าบริการหักจากค่าขนส่ง (%)','fee',{type:'number',step:'0.01',min:0})+fld('หักเงินสะสมต่อเดือน ค่าเริ่มต้น (บาท)','savDef',{type:'number',step:'0.01',min:0})+fld('เงินสะสมสูงสุดต่อคน (บาท)','savCap',{type:'number',step:'0.01',min:0})+
    '<button class="btn primary" type="submit">บันทึก</button></form><p class="note" id="cfgmsg" role="status"></p></div>'+
    '<div class="panel pad"><h3>สำรองข้อมูล</h3><p class="muted small" style="margin:6px 0 12px">ดาวน์โหลดเป็นไฟล์ CSV เก็บไว้ในเครื่องหรือเปิดต่อใน Google Sheets แนะนำให้สำรองทุกสิ้นเดือน</p><div class="opts"><button class="btn" data-act="bk" data-what="receipts">รายการรับเข้า</button><button class="btn" data-act="bk" data-what="dispatches">รายการจ่ายออก</button><button class="btn" data-act="bk" data-what="trucks">ข้อมูลรถร่วม</button><button class="btn" data-act="bk" data-what="deductions">รายการหักรายเดือน</button><button class="btn" data-act="bk" data-what="stock">ยอดยกมาและการปรับปรุงสต็อก</button></div><p class="note" id="usedmsg" role="status" hidden></p></div>';
   host.insertAdjacentHTML('beforeend',clrHtml());var clr=clrInit();
-  var fill=bindForm($('#cfgform'),[['f_fee',function(){return cfg().fee}]]);
+  var fill=bindForm($('#cfgform'),[['f_fee',function(){return cfg().fee}],['f_savDef',function(){return cfg().savingsDefault}],['f_savCap',function(){return cfg().savingsCap}]]);
   $('#cfgform').addEventListener('submit',function(e){
     e.preventDefault();var fee=parseFloat($('#f_fee').value);
     if(!(fee>=0&&fee<=100)){$('#cfgmsg').textContent='ค่าบริการต้องอยู่ระหว่าง 0–100%';return}
-    cfgSave({fee:fee}).then(function(){$('#f_fee').dataset.dirty='';$('#cfgmsg').textContent='บันทึกแล้ว'}).catch(function(){$('#cfgmsg').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'});
+    var sd=parseFloat($('#f_savDef').value),sc=parseFloat($('#f_savCap').value);
+    if(!(sd>=0))return void($('#cfgmsg').textContent='ค่าเริ่มต้นหักเงินสะสมต้องไม่ติดลบ');
+    if(!(sc>0))return void($('#cfgmsg').textContent='เงินสะสมสูงสุดต้องมากกว่า 0');
+    cfgSave({fee:fee,savingsDefault:sd,savingsCap:sc}).then(function(){$('#f_fee').dataset.dirty='';$('#f_savDef').dataset.dirty='';$('#f_savCap').dataset.dirty='';$('#cfgmsg').textContent='บันทึกแล้ว'}).catch(function(){$('#cfgmsg').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'});
   });
   function update(){fill();var used=COLS.reduce(function(a,n){return a+S[n].length},1);if($('#usedmsg'))$('#usedmsg').textContent='';clr.update()}
   function bk(what){
@@ -2164,7 +2354,7 @@ function vSetRates(host){
     if(what==='receipts')saveCsv('สำรองรับเข้า-'+d+'.csv',bkRcv(sortRecs(S.receipts)));
     else if(what==='dispatches')saveCsv('สำรองจ่ายออก-'+d+'.csv',bkDisp(sortRecs(S.dispatches)));
     else if(what==='stock')saveCsv('สำรองสต็อก-'+d+'.csv',[['รายการ','วันที่','สินค้า/ประเภท','จำนวน(ตัน)','หมายเหตุ/เหตุผล','ผู้บันทึก','วันที่ในระบบ']].concat(S.stockOpen.map(function(o){return ['ยอดยกมา',o.date,keyFull(o.key),o.qty,o.note,o.by,o.at]}),S.stockAdj.map(function(a){return ['ปรับปรุง',a.date,keyFull(a.key),a.qty,a.reason,a.by,a.at]})));
-    else if(what==='deductions')saveCsv('สำรองรายการหัก-'+d+'.csv',[['เดือน','รถร่วม','(เดิม)','ค่าเช่า GPS','ค่าประกันภัยสินค้า','ค่าน้ำมัน','ค่าเงินกู้ยืม','ค่าสินค้าเสียหาย','ค่าฝึกอบรม','หมายเหตุ']].concat(S.deductions.slice().sort(function(a,b){return String(b.month).localeCompare(String(a.month))}).map(function(x){var t=byId(S.trucks,x.truckId);return [x.month,t?t.plate:x.truckId,x.aid,x.gps,x.insurance,x.fuel,x.loan,x.damage,x.training,x.note]})));
+    else if(what==='deductions')saveCsv('สำรองรายการหัก-'+d+'.csv',[['เดือน','รถร่วม','(เดิม)','ค่าเช่า GPS','ค่าประกันภัยสินค้า','ค่าน้ำมัน','รายการหนี้ของพนักงาน','ค่าสินค้าเสียหาย','ค่าฝึกอบรม','หักเงินสะสม','หมายเหตุ']].concat(S.deductions.slice().sort(function(a,b){return String(b.month).localeCompare(String(a.month))}).map(function(x){var t=byId(S.trucks,x.truckId);return [x.month,t?t.plate:x.truckId,x.aid,x.gps,x.insurance,x.fuel,x.loan,x.damage,x.training,x.savings,x.note]})));
     else saveCsv('สำรองรถร่วม-'+d+'.csv',[['ทะเบียน','คนขับ','โทรศัพท์','ธนาคาร','เลขบัญชี','บัตรน้ำมัน','สถานะ']].concat(S.trucks.map(function(t){return [t.plate,t.driver,t.phone,t.bank,t.account,t.fuelCard,t.active===false?'เลิกใช้':'ใช้งาน']})));
   }
   return {guard:false,update:update,change:function(t){clr.change(t)},input:function(t){clr.input(t)},act:function(a,t){if(a==='bk')bk(t.dataset.what);else clr.act(a,t)}};
@@ -2320,6 +2510,33 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
   }
   function sched(){if(pend)return;pend=true;requestAnimationFrame(pass)}
   function start(){new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});sched()}
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start)
+})();
+
+/* ---------- date inputs always display day/month/year (Buddhist era, 2 digits), whatever the device locale ---------- */
+(function(){
+  var CAL='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
+  function upd(i){
+    var w=i.parentNode;if(!w||!w.classList||!w.classList.contains('dwrap'))return;
+    var lab=w.querySelector('.dlab-t');if(!lab)return;
+    i._dv=i.value;lab.textContent=i.value?fmtDate(i.value):'วว/ดด/ปป';
+    lab.parentNode.classList.toggle('ph',!i.value);w.classList.toggle('dis',!!(i.disabled||i.readOnly));
+  }
+  function decorate(i){
+    if(i.getAttribute('data-dmy')||i.closest('.dwrap'))return;
+    i.setAttribute('data-dmy','1');
+    var w=document.createElement('span');w.className='dwrap';
+    i.parentNode.insertBefore(w,i);w.appendChild(i);
+    var l=document.createElement('span');l.className='dlab';l.innerHTML='<span class="dlab-t"></span>'+CAL;w.appendChild(l);
+    i.addEventListener('input',function(){upd(i)});i.addEventListener('change',function(){upd(i)});
+    i.addEventListener('click',function(){if(i.disabled||i.readOnly)return;try{if(i.showPicker)i.showPicker()}catch(e){}});
+    upd(i);
+  }
+  var pend=false;
+  function pass(){pend=false;[].forEach.call(document.querySelectorAll('input[type=date]'),decorate)}
+  function sched(){if(pend)return;pend=true;requestAnimationFrame(pass)}
+  function sync(){[].forEach.call(document.querySelectorAll('.dwrap > input[type=date]'),function(i){if(i._dv!==i.value||!!(i.disabled||i.readOnly)!==i.parentNode.classList.contains('dis'))upd(i)})}
+  function start(){new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});sched();setInterval(sync,250)}
   if(document.body)start();else document.addEventListener('DOMContentLoaded',start)
 })();
 
