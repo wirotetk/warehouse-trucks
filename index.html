@@ -939,7 +939,7 @@ function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docRet
     var rows=list.map(function(x,i){var cer=x.product==='ceramic',cem=x.product==='cement';
       var q=cer?'พาเลทเปล่าที่ตีกลับ (ตัว)':cem?'พีสลิงคืนคลัง (อัน)':'';
       return '<div class="full" style="margin:0 0 4px"><b>'+esc(x.plate)+'</b> <span class="muted">'+fmtDate(x.date)+' · '+esc(pName(x))+' · '+esc(x.transportDoc||'')+'</span></div>'+
-        (q?fld(q,'n'+i,{type:'number',min:0,step:1,full:1,req:1,ph:'ไม่มีให้ใส่ 0'}):'<p class="hint full" style="margin:0 0 6px">สินค้านี้ไม่ต้องระบุอุปกรณ์ที่ตีกลับ</p>')+
+        (q?fld(q,'n'+i,{type:'number',min:0,step:1,full:1,req:0,ph:'ไม่มีให้เว้นว่าง'}):'<p class="hint full" style="margin:0 0 6px">สินค้านี้ไม่ต้องระบุอุปกรณ์ที่ตีกลับ</p>')+
         (cer?selFld('มีค่าตักสินค้าปลายทางหรือไม่ (ทุกเที่ยว)','lf'+i,'<option value="">– เลือก –</option><option value="0">ไม่มีค่าตัก</option><option value="1">มีค่าตัก</option>',{full:1,req:1})+
           '<div class="full lfx" data-lfx="'+i+'" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+fld('ยอดค่าตัก (บาท)','la'+i,{type:'number',min:0,step:'0.01',ph:'ตามบิลที่คนขับส่งมา'})+fld('เลขที่เอกสาร/บิลค่าตัก (ถ้ามี)','ld'+i,{})+'</div>':'')}).join('');
     openModal('รับคืนเอกสาร '+(list.length>1?list.length+' เที่ยว':''),rows+'<p class="hint full">ผู้รับคืน '+esc(user.name)+' · วันเวลาตามระบบตอนกดบันทึก</p>',{submit:'บันทึกรับคืน',
@@ -947,7 +947,7 @@ function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docRet
         s.addEventListener('change',function(){box.hidden=s.value!=='1';box.style.display=s.value==='1'?'grid':'none'});box.style.display='none'})},
       onSubmit:function(f){var out=[];
         for(var i=0;i<list.length;i++){var x=list[i],el=f.elements['n'+i],ex={};
-          if(el){var v=String(el.value).trim();if(v===''||!/^\d+$/.test(v))return 'ระบุจำนวนที่ตีกลับของรถ '+x.plate+' เป็นเลขจำนวนเต็ม (ไม่มีให้ใส่ 0)';
+          if(el){var v=String(el.value).trim();if(v==='')v='0';if(!/^\d+$/.test(v))return 'ระบุจำนวนที่ตีกลับของรถ '+x.plate+' เป็นเลขจำนวนเต็ม (ไม่มีให้เว้นว่าง)';
             ex[x.product==='ceramic'?'palletsBack':'slingsBack']=parseInt(v,10)}
           var ls=f.elements['lf'+i];
           if(ls){if(ls.value==='')return {focus:'f_lf'+i,msg:'เลือกว่ารถ '+x.plate+' มีค่าตักสินค้าปลายทางหรือไม่'};
@@ -990,14 +990,14 @@ function addMasterDialog(kind,f){
 }
 function vDispatch(host){
   F.dm='all';F.dp='all';F.dt='all';F.dr='all';F.dq=F.dq||'';
-  host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: รายการจ่ายตามวันที่จ่าย (เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'</div>'+
+  host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: เที่ยวที่ยังไม่รับคืนเอกสาร (เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'</div>'+
   '<div class="filters"><label>ค้นหา<input id="dq" type="search" placeholder="เอกสาร ทะเบียน วันที่ หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody"></div>';
   $('#dq').value=F.dq;
   var canSel=P.del(user)||P.ret(user);
   function base(r){return (F.dt==='all'||r.truckId===F.dt)&&(F.dp==='all'||r.product===F.dp)&&matchQ(r,F.dq)}
   function rows(){return sortRecs(S.dispatches).filter(function(r){
     if(!inPeriod(r.date,F.dm)||!base(r))return false;
-    if(F.dr==='wait'&&(isRet(r)||r.otherCarrier))return false;if(F.dr==='done'&&!isRet(r))return false;return true})}
+    if(isRet(r))return false;return true})}
   function retRows(){return S.dispatches.filter(function(r){return isRet(r)&&inPeriod(retDate(r),F.dm)&&base(r)}).sort(function(a,b){return retKey(b).localeCompare(retKey(a))})}
   var cols=[C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.load,C.rem,
     {h:'สถานะเอกสาร',f:function(r){if(r.otherCarrier)return docStat(r);var top=r.csDoc?'<div>'+csNo(r.csDoc)+'</div><span class="sub nw">'+esc(r.csByName||'')+' · '+fmtDT(r.csDate,r.csTime)+'</span>':'<div><span class="chip bad">ยังไม่มีเลข CRS</span></div>';
@@ -1009,6 +1009,7 @@ function vDispatch(host){
       if(P.del(user))a+='<button class="btn sm danger" data-act="del1" data-id="'+r.id+'">ลบ</button>';return a}}];
   var cols2=[{h:'วันที่รับคืนเอกสาร',f:function(r){return fmtDate(retDate(r))+'<span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'}},
     C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.load,C.rem,
+    {h:'สถานะเอกสาร',f:function(r){return (r.csDoc?'<div>'+csNo(r.csDoc)+'</div>':'')+'<div style="margin-top:4px">'+retChip(r)+'</div>'}},
     {h:'',cls:'actions',f:function(r){return user.role==='admin'?'<button class="btn sm" data-act="unret" data-id="'+r.id+'">ยกเลิกรับคืน</button>':''}}];
   function update(){
     var list=rows(),list2=retRows();var live=selKeys(S.dispatches);
