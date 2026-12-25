@@ -940,7 +940,7 @@ function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docRet
       var q=cer?'พาเลทเปล่าที่ตีกลับ (ตัว)':cem?'พีสลิงคืนคลัง (อัน)':'';
       return '<div class="full" style="margin:0 0 4px"><b>'+esc(x.plate)+'</b> <span class="muted">'+fmtDate(x.date)+' · '+esc(pName(x))+' · '+esc(x.transportDoc||'')+'</span></div>'+
         (q?fld(q,'n'+i,{type:'number',min:0,step:1,full:1,req:0,ph:'ไม่มีให้เว้นว่าง'}):'<p class="hint full" style="margin:0 0 6px">สินค้านี้ไม่ต้องระบุอุปกรณ์ที่ตีกลับ</p>')+
-        (cer?selFld('มีค่าตักสินค้าปลายทางหรือไม่ (ทุกเที่ยว)','lf'+i,'<option value="">– เลือก –</option><option value="0">ไม่มีค่าตัก</option><option value="1">มีค่าตัก</option>',{full:1,req:1})+
+        (cer?selFld('มีค่าตักสินค้าปลายทางหรือไม่ (ทุกเที่ยว)','lf'+i,'<option value="0" selected>ไม่มีค่าตัก</option><option value="1">มีค่าตัก</option>',{full:1,req:1})+
           '<div class="full lfx" data-lfx="'+i+'" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+fld('ยอดค่าตัก (บาท)','la'+i,{type:'number',min:0,step:'0.01',ph:'ตามบิลที่คนขับส่งมา'})+fld('เลขที่เอกสาร/บิลค่าตัก (ถ้ามี)','ld'+i,{})+'</div>':'')}).join('');
     openModal('รับคืนเอกสาร '+(list.length>1?list.length+' เที่ยว':''),rows+'<p class="hint full">ผู้รับคืน '+esc(user.name)+' · วันเวลาตามระบบตอนกดบันทึก</p>',{submit:'บันทึกรับคืน',
       init:function(f){list.forEach(function(x,i){var s=f.elements['lf'+i];if(!s)return;var box=f.querySelector('[data-lfx="'+i+'"]');
