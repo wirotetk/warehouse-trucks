@@ -227,6 +227,7 @@ input.csin{color:#0b5d2a;font-weight:700}
 .login h1{margin:0 0 10px;font-size:.95rem;font-weight:600;color:var(--muted)}
 .login .muted{font-size:.8rem}
 .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}.btn.ghost:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dbwarn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--surface);color:var(--fg);border:2px solid var(--warn,#c77d00);box-shadow:var(--shadow)}.dbwarn.bad{border-color:var(--bad,#c0392b)}.dbwarn span{flex:1 1 260px;min-width:0}
 .pdftoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:90;font-size:.9rem;box-shadow:var(--shadow)}
 .addrow{display:flex;gap:8px;align-items:stretch}.addrow .addsel{flex:1 1 auto;min-width:0;display:block}.addrow .btn{flex:none;align-self:stretch;white-space:nowrap}.tsearch{margin:0 0 8px 12px}
 .login .lrem{font-size:.95rem;font-weight:600;margin-top:2px;cursor:pointer}.login .lrem input{width:18px;height:18px;flex:none}
@@ -523,6 +524,7 @@ function boot(){
   if(!window.supabase||!window.supabase.createClient){root.innerHTML='<div class="login"><div class="card panel"><p class="co2">UdonSiripisan Part.,Ltd.</p><h1>คลังสินค้าและรถร่วม</h1><p class="muted">โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้</p></div></div>';return}
   sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore}});
   db=mkDb();
+  window.sbDbUsage=function(){return sb.rpc('db_usage').then(function(r){if(r.error)throw r.error;return r.data})};
   dl={save:function(o){
     try{var a=document.createElement('a'),u=URL.createObjectURL(o.data);a.href=u;a.download=o.filename;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500);return Promise.resolve()}catch(e){return Promise.reject(e)}
   }};
@@ -558,6 +560,7 @@ function enter(au){
     });
     db.doc('config/main').onSnapshot(function(s){S.config=s.exists?Object.assign({},s.data()):{};schedule()},function(){});
     setTimeout(function(){if(user&&!allLoaded()){slow=true;schedule()}},10000);
+    setTimeout(function(){try{dbCheck()}catch(e){}},5000);
     view='';render();
   }).catch(function(){renderLogin('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง')});
 }
@@ -1586,8 +1589,39 @@ function importListDialog(col,title){
 var CAP=25000;
 function monthLastDay(m){var y=+m.slice(0,4),mm=+m.slice(5,7);return m+'-'+('0'+new Date(y,mm,0).getDate()).slice(-2)}
 function addDays(iso,n){var p=iso.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var DB_CAP=524288000;
+function dbLevel(p){return p>=95?'bad':p>=80?'warn':'ok'}
+function dbMsg(l){return l==='bad'?'เต็มเกือบหมดแล้ว ต้องสำรองข้อมูลและลบข้อมูลเก่าหรืออัปเกรดแผนทันที ถ้าเต็มจะบันทึกรายการใหม่ไม่ได้':l==='warn'?'ถึง 80% ของโควตาฟรีแล้ว ควรสำรองข้อมูลและลบข้อมูลเก่า หรือวางแผนอัปเกรดแผน':'ยังอยู่ในเกณฑ์ปกติ'}
+function dbBytes(b){return b>=1048576?nf(b/1048576,1)+' MB':nf(b/1024,0)+' KB'}
+function dbShowBanner(d){
+  var old=$('#dbwarn');if(old)old.remove();
+  var p=d.db_bytes/DB_CAP*100,l=dbLevel(p);if(l==='ok'||!user||user.role!=='admin')return;
+  var b=document.createElement('div');b.id='dbwarn';b.className='dbwarn '+l;b.setAttribute('role','alert');
+  b.innerHTML='<span><b>ฐานข้อมูลใช้ไป '+nf(p,0)+'%</b> ('+dbBytes(d.db_bytes)+' จาก 500 MB) '+esc(dbMsg(l))+'</span><button type="button" class="btn sm" id="dbwarn_go">ดูรายละเอียด</button><button type="button" class="btn sm ghost" id="dbwarn_x" aria-label="ปิด">ปิด</button>';
+  document.body.appendChild(b);
+  $('#dbwarn_x').onclick=function(){b.remove();try{sessionStorage.setItem('dbwarn-x',new Date().toISOString().slice(0,10))}catch(e){}};
+  $('#dbwarn_go').onclick=function(){b.remove();location.hash='';var m=document.querySelector('#nav button[data-nav="settings/other"]');if(m)m.click()};
+}
+function dbCheck(){
+  if(!window.sbDbUsage||!user||user.role!=='admin')return;
+  try{if(sessionStorage.getItem('dbwarn-x')===new Date().toISOString().slice(0,10))return}catch(e){}
+  window.sbDbUsage().then(dbShowBanner).catch(function(){});
+}
+function dbPanel(){
+  var el=$('#st_db');if(!el||!window.sbDbUsage)return;
+  el.innerHTML='<p class="muted small" style="margin:6px 0">กำลังอ่านขนาดฐานข้อมูล…</p>';
+  window.sbDbUsage().then(function(d){
+    var el2=$('#st_db');if(!el2)return;
+    var p=d.db_bytes/DB_CAP*100,l=dbLevel(p);
+    var top=(d.tables||[]).slice(0,4).map(function(t){return esc(t.name)+' '+dbBytes(t.bytes)}).join(' · ');
+    el2.innerHTML='<h4 style="margin:6px 0 6px">ขนาดฐานข้อมูลจริงบน Supabase</h4><p style="margin:0 0 8px"><b>'+dbBytes(d.db_bytes)+'</b> จากโควตาแผนฟรี 500 MB ('+nf(p,1)+'%)</p>'+
+      '<div class="stbar '+l+'" aria-hidden="true"><i style="width:'+Math.min(100,p).toFixed(1)+'%"></i></div>'+
+      '<p class="stmsg '+l+'">'+esc(dbMsg(l))+'</p><p class="muted small" style="margin:6px 0 14px">ตารางที่ใหญ่ที่สุด: '+top+' · อ่านเมื่อ '+esc(fmtTs(d.at))+'</p>';
+    dbShowBanner(d);
+  }).catch(function(){var e3=$('#st_db');if(e3)e3.innerHTML='<p class="muted small" style="margin:6px 0">อ่านขนาดฐานข้อมูลไม่ได้ในขณะนี้</p>'});
+}
 function clrHtml(){
-  return '<div class="panel pad" id="stpanel" style="margin-top:14px"><h3>สถานะการเก็บข้อมูล</h3><div id="st_body" role="status"></div></div>'+
+  return '<div class="panel pad" id="stpanel" style="margin-top:14px"><h3>สถานะการเก็บข้อมูล</h3><div id="st_db" role="status"></div><div id="st_body" role="status"></div></div>'+
   '<div class="panel pad" style="margin-top:14px"><h3>ลบข้อมูลตามช่วงวันที่</h3><p class="muted small" style="margin:6px 0 12px">เลือกประเภทข้อมูลและช่วงวันที่ที่ต้องการลบเพื่อเคลียร์พื้นที่ การลบย้อนกลับไม่ได้ ควรดาวน์โหลดไฟล์สำรองช่วงนั้นเก็บไว้ก่อนทุกครั้ง</p>'+
   '<div class="impopts" style="flex-direction:column;gap:6px;margin-bottom:10px">'+
    '<label><input type="checkbox" id="c_r" checked> รายการรับสินค้าเข้า (ตามวันที่รับเข้า)</label>'+
@@ -1603,24 +1637,27 @@ function clrHtml(){
 function clrInit(){
   function stOpen(){return S.stockOpen.length}
   function dateSpan(list){var ds=list.map(function(r){return r.date}).filter(Boolean).sort();return ds.length?fmtDate(ds[0])+' – '+fmtDate(ds[ds.length-1]):'-'}
+  var dbDone=false;
   function stat(){
     var el=$('#st_body');if(!el)return;
+    if(!dbDone){dbDone=true;dbPanel()}
     var used=COLS.reduce(function(a,n){return a+S[n].length},1);var pct=used/CAP*100;
     var lvl=pct>=90?'bad':pct>=70?'warn':'ok';
     var msg=lvl==='bad'?'ใกล้เต็มมาก ควรสำรองข้อมูลและลบข้อมูลเก่าทันที ถ้าเต็มแล้วจะบันทึกรายการใหม่ไม่ได้':lvl==='warn'?'เริ่มเยอะแล้ว ควรสำรองข้อมูลและเตรียมลบข้อมูลเก่า หรือเตรียมย้ายไปฐานข้อมูลที่ใหญ่กว่า':'ยังใช้งานได้สบาย สำรองข้อมูลเป็น CSV ทุกสิ้นเดือนไว้เสมอ';
     var cut=addDays(todayISO(),-90);var recent=S.receipts.concat(S.dispatches).filter(function(r){return r.date&&r.date>=cut}).length;var perMonth=recent/3;
     var left=CAP-used;var eta=perMonth>0?Math.floor(left/perMonth):null;
     var other=used-1-S.receipts.length-S.dispatches.length-S.deductions.length-S.stockAdj.length-S.stockOpen.length;
-    el.innerHTML='<p style="margin:6px 0 8px"><b>'+nf(used)+'</b> จาก '+nf(CAP)+' รายการ ('+nf(pct,1)+'%)</p>'+
+    var real=!!window.sbDbUsage;
+    el.innerHTML=(real?'<p class="muted small" style="margin:6px 0 8px">จำนวนรายการในระบบ '+nf(used)+' รายการ (ขนาดจริงดูด้านบน)</p>':'<p style="margin:6px 0 8px"><b>'+nf(used)+'</b> จาก '+nf(CAP)+' รายการ ('+nf(pct,1)+'%)</p>'+
       '<div class="stbar '+lvl+'" aria-hidden="true"><i style="width:'+Math.min(100,pct).toFixed(1)+'%"></i></div>'+
-      '<p class="stmsg '+lvl+'">'+esc(msg)+'</p>'+
+      '<p class="stmsg '+lvl+'">'+esc(msg)+'</p>')+
       '<div class="impwrap"><table class="imp"><thead><tr><th>ประเภทข้อมูล</th><th style="text-align:right">รายการ</th><th>ช่วงวันที่</th></tr></thead><tbody>'+
       '<tr><td>รับสินค้าเข้า</td><td style="text-align:right">'+nf(S.receipts.length)+'</td><td>'+dateSpan(S.receipts)+'</td></tr>'+
       '<tr><td>จ่ายสินค้าออก</td><td style="text-align:right">'+nf(S.dispatches.length)+'</td><td>'+dateSpan(S.dispatches)+'</td></tr>'+
       '<tr><td>รายการหักรายเดือน</td><td style="text-align:right">'+nf(S.deductions.length)+'</td><td>'+(S.deductions.length?esc(S.deductions.map(function(x){return x.month}).sort()[0])+' – '+esc(S.deductions.map(function(x){return x.month}).sort().slice(-1)[0]):'-')+'</td></tr>'+
       '<tr><td>ปรับปรุงสต็อก / ยอดยกมา</td><td style="text-align:right">'+nf(S.stockAdj.length+stOpen())+'</td><td>'+dateSpan(S.stockAdj.concat(S.stockOpen))+'</td></tr>'+
       '<tr><td>ข้อมูลหลัก (รถ ผู้ใช้ สินค้า ตัวเลือกต่างๆ)</td><td style="text-align:right">'+nf(other)+'</td><td>-</td></tr></tbody></table></div>'+
-      '<p class="muted small" style="margin:8px 0 0">'+(eta!==null?'อัตราการบันทึก 3 เดือนหลังประมาณ '+nf(perMonth)+' รายการต่อเดือน ถ้าเป็นแบบนี้ต่อไปจะเต็มในอีกประมาณ '+(eta>=24?nf(eta/12,1)+' ปี':nf(eta)+' เดือน'):'ยังไม่มีรายการในช่วง 3 เดือนหลังสำหรับประเมินว่าจะเต็มเมื่อไร')+'</p>'}
+      (real?'':'<p class="muted small" style="margin:8px 0 0">'+(eta!==null?'อัตราการบันทึก 3 เดือนหลังประมาณ '+nf(perMonth)+' รายการต่อเดือน ถ้าเป็นแบบนี้ต่อไปจะเต็มในอีกประมาณ '+(eta>=24?nf(eta/12,1)+' ปี':nf(eta)+' เดือน'):'ยังไม่มีรายการในช่วง 3 เดือนหลังสำหรับประเมินว่าจะเต็มเมื่อไร')+'</p>')}
   function sel(){
     var a=$('#c_from').value,b=$('#c_to').value;
     var o={a:a,b:b,r:[],d:[],x:[],j:[],skip:0,err:'',tr:$('#c_r').checked,td:$('#c_d').checked,tx:$('#c_x').checked,ta:$('#c_a').checked,apv:$('#c_apv').checked};
