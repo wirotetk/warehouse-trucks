@@ -313,8 +313,8 @@ function store(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStor
 function load(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 
 /* ---------- state ---------- */
-var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut','payDocs','savingsLog','savingsOpenLog'];
-var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],payDocs:[],savingsLog:[],savingsOpenLog:[],config:{}};
+var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut','payDocs','savingsLog','savingsOpenLog','loginLog'];
+var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],payDocs:[],savingsLog:[],savingsOpenLog:[],loginLog:[],config:{}};
 var loaded={};var slow=false;var db=null;var dl=null;var user=null;var view='';var F={};var sel={};var viewApi=null;
 function cfg(){var c=S.config||{};var n=function(v,d){return v!=null&&v!==''&&!isNaN(+v)?+v:d};
   return {fee:n(c.fee,11),gps:n(c.gps,250),cementWeight:n(c.cementWeight,10),ceramicIn:n(c.ceramicIn,30),ceramicOut:n(c.ceramicOut,10),cementTripDeduct:0,savingsDefault:n(c.savingsDefault,1000),savingsCap:n(c.savingsCap,50000)}}
@@ -389,7 +389,7 @@ function apvChip(r){return r.approved?'<span class="chip ok">อนุมัต�
 var MENU=[['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
   ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/loadfee','รายงานค่าตักเซรามิก'],['reports/savings','เงินสะสมรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
   ['stock','สต็อกสินค้าคงคลัง'],
-  ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/data','นำเข้าข้อมูล']]]];
+  ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/logins','ประวัติการเข้าระบบ'],['settings/data','นำเข้าข้อมูล']]]];
 function topOf(v){return v.split('/')[0]}
 function kids(m){return m[2]?m[2].filter(function(c){return can(c[0])}):null}
 function menuItems(){return MENU.filter(function(m){return m[2]?kids(m).length>0:can(m[0])})}
@@ -429,7 +429,7 @@ var authStore={
   getItem:function(k){try{return (remembered()?localStorage:sessionStorage).getItem(k)}catch(e){return null}},
   setItem:function(k,v){try{(remembered()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},
   removeItem:function(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
-var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out',payDocs:'pay_docs',savingsLog:'savings_log',savingsOpenLog:'savings_open_log'};
+var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out',payDocs:'pay_docs',savingsLog:'savings_log',savingsOpenLog:'savings_open_log',loginLog:'login_log'};
 function tname(n){return n==='staff'?'profiles':(TBL[n]||n)}
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function dbErr(e){var m=(e&&(e.message||e.details))||'';window.__dbErr=m;return e}
@@ -542,15 +542,17 @@ function resetState(){
   user=null;shellFor=null;view='';sel={};F={};viewApi=null;
   try{closeModal()}catch(e){}
 }
-function enter(au){
+function enter(au,fresh){
   sb.from('profiles').select('id,username,name,role,active,settings_ro').eq('id',au.id).maybeSingle().then(function(r){
     var p=r.data;
     if(r.error||!p||p.active===false){
       return sb.auth.signOut().then(function(){resetState();renderLogin(p&&p.active===false?'ผู้ใช้นี้ปิดการใช้งานอยู่ ติดต่อผู้ดูแลระบบ':'ไม่พบสิทธิ์การใช้งานของบัญชีนี้')});
     }
     user={id:p.id,name:p.name,role:p.role,username:p.username,active:true,settingsRO:!!p.settings_ro};
+    if(fresh)logEvt('login',user).catch(function(){});
     COLS.forEach(function(n){
       if(n==='banks')return;
+      if(n==='loginLog'&&p.role!=='admin'){loaded[n]=true;return}
       db.collection(n).onSnapshot(function(snap){
         S[n]=snap.docs.map(function(x){var o=Object.assign({},x.data());o.id=x.id;return o});
         if(!snap.metadata.fromCache)loaded[n]=true;
@@ -564,8 +566,15 @@ function enter(au){
     view='';render();
   }).catch(function(){renderLogin('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง')});
 }
+/* login history: short device text from the browser (no IP is available on the page) */
+function devInfo(){var u=navigator.userAgent||'',os='อื่นๆ',br='เบราว์เซอร์';
+  if(/Android/i.test(u))os='Android';else if(/iPhone|iPad|iPod/i.test(u))os='iPhone/iPad';else if(/Windows/i.test(u))os='Windows';else if(/Mac OS X|Macintosh/i.test(u))os='Mac';else if(/Linux/i.test(u))os='Linux';
+  if(/Line\//i.test(u))br='LINE';else if(/EdgA?\//i.test(u))br='Edge';else if(/OPR\//i.test(u))br='Opera';else if(/SamsungBrowser/i.test(u))br='Samsung Internet';else if(/Firefox|FxiOS/i.test(u))br='Firefox';else if(/Chrome|CriOS/i.test(u))br='Chrome';else if(/Safari/i.test(u))br='Safari';
+  return os+' · '+br+(/Mobi|Android|iPhone/i.test(u)?' · มือถือ':' · คอมพิวเตอร์')}
+function logEvt(event,u){return sb.from('login_log').insert({data:{event:event,userId:u.id,username:u.username||'',name:u.name||'',role:u.role||'',device:devInfo(),ua:(navigator.userAgent||'').slice(0,220)}}).then(function(r){return r})}
 function doLogout(){
-  var s=sb.auth.signOut();resetState();render();return s;
+  var u=user;var p=u?logEvt('logout',u).catch(function(){}):Promise.resolve();
+  var s=p.then(function(){return sb.auth.signOut()});resetState();render();return s;
 }
 function renderLogin(msg){
   var old=$('#loginform');
@@ -586,8 +595,9 @@ function renderLogin(msg){
     var rem=$('#lrem').checked;try{localStorage.setItem(REM_KEY,rem?'1':'0');if(rem)localStorage.setItem(USER_KEY,un);else localStorage.removeItem(USER_KEY)}catch(e){}
     sb.auth.signInWithPassword({email:un+'@'+LOGIN_DOMAIN,password:pwSend(pw)}).then(function(r){
       btn.disabled=false;
-      if(r.error){er.textContent=/invalid|credentials/i.test(r.error.message)?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':'เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง';er.hidden=false;$('#lpw').select();return}
-      enter(r.data.user);
+      if(r.error){if(/invalid|credentials/i.test(r.error.message)){try{sb.rpc('log_login_fail',{uname:un,device:devInfo(),ua:(navigator.userAgent||'').slice(0,220)}).then(function(){},function(){})}catch(e){}}
+        er.textContent=/invalid|credentials/i.test(r.error.message)?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':'เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง';er.hidden=false;$('#lpw').select();return}
+      enter(r.data.user,true);
     }).catch(function(){btn.disabled=false;er.textContent='เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';er.hidden=false});
   });
   var lu='';try{if(remembered())lu=localStorage.getItem(USER_KEY)||''}catch(e){}
@@ -688,7 +698,7 @@ function go(v,keep){
   view=v;if(!keep)sel={};
   renderNav();
   var host=$('#view');if(!host)return;
-  var V={'settings/data':vSetData,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/loadfee':vRepLoad,'reports/savings':vSavings,stats:vStats,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
+  var V={'settings/data':vSetData,'settings/logins':vSetLogins,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/loadfee':vRepLoad,'reports/savings':vSavings,stats:vStats,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
   viewApi=V(host);if(viewApi&&viewApi.update)viewApi.update();
   window.scrollTo(0,0);
 }
@@ -1639,7 +1649,8 @@ function clrHtml(){
    '<label><input type="checkbox" id="c_r" checked> รายการรับสินค้าเข้า (ตามวันที่รับเข้า)</label>'+
    '<label><input type="checkbox" id="c_d" checked> รายการจ่ายสินค้าออก (ตามวันที่จ่าย)</label>'+
    '<label><input type="checkbox" id="c_x"> รายการหักรายเดือนของรถร่วม (เฉพาะเดือนที่อยู่ในช่วงวันที่ทั้งเดือน)</label>'+
-   '<label><input type="checkbox" id="c_a"> รายการปรับปรุงสต็อก (ตามวันที่ปรับปรุง ยอดยกมาไม่ถูกลบ)</label></div>'+
+   '<label><input type="checkbox" id="c_a"> รายการปรับปรุงสต็อก (ตามวันที่ปรับปรุง ยอดยกมาไม่ถูกลบ)</label>'+
+   '<label><input type="checkbox" id="c_l"> ประวัติการเข้าระบบ (ตามวันที่เข้าระบบ)</label></div>'+
   '<div class="delbox"><label class="f"><span>ตั้งแต่วันที่</span><input type="date" id="c_from"></label><label class="f"><span>ถึงวันที่</span><input type="date" id="c_to"></label></div>'+
   '<div class="row2" style="margin-bottom:8px"><span class="muted small">เลือกเร็ว:</span><button type="button" class="btn sm" data-act="qr" data-y="1">เก่ากว่า 1 ปี</button><button type="button" class="btn sm" data-act="qr" data-y="2">เก่ากว่า 2 ปี</button><button type="button" class="btn sm" data-act="qr" data-y="3">เก่ากว่า 3 ปี</button></div>'+
   '<label class="chk"><input type="checkbox" id="c_apv"> รวมเที่ยวจ่ายออกที่อนุมัติแล้วด้วย (ยอดในรายงานจ่ายค่าขนส่งของเดือนนั้นจะเปลี่ยน)</label>'+
@@ -1672,16 +1683,17 @@ function clrInit(){
       (real?'':'<p class="muted small" style="margin:8px 0 0">'+(eta!==null?'อัตราการบันทึก 3 เดือนหลังประมาณ '+nf(perMonth)+' รายการต่อเดือน ถ้าเป็นแบบนี้ต่อไปจะเต็มในอีกประมาณ '+(eta>=24?nf(eta/12,1)+' ปี':nf(eta)+' เดือน'):'ยังไม่มีรายการในช่วง 3 เดือนหลังสำหรับประเมินว่าจะเต็มเมื่อไร')+'</p>')}
   function sel(){
     var a=$('#c_from').value,b=$('#c_to').value;
-    var o={a:a,b:b,r:[],d:[],x:[],j:[],skip:0,err:'',tr:$('#c_r').checked,td:$('#c_d').checked,tx:$('#c_x').checked,ta:$('#c_a').checked,apv:$('#c_apv').checked};
-    if(!o.tr&&!o.td&&!o.tx&&!o.ta)o.err='เลือกประเภทข้อมูลที่จะลบอย่างน้อย 1 อย่าง';
+    var o={a:a,b:b,r:[],d:[],x:[],j:[],l:[],skip:0,err:'',tr:$('#c_r').checked,td:$('#c_d').checked,tx:$('#c_x').checked,ta:$('#c_a').checked,tl:$('#c_l').checked,apv:$('#c_apv').checked};
+    if(!o.tr&&!o.td&&!o.tx&&!o.ta&&!o.tl)o.err='เลือกประเภทข้อมูลที่จะลบอย่างน้อย 1 อย่าง';
     else if(!a||!b)o.err='เลือกวันที่เริ่มต้นและวันที่สิ้นสุด';else if(a>b)o.err='วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด';
     if(!o.err){
       if(o.tr)o.r=S.receipts.filter(function(r){return inRange(r.date,a,b)});
       if(o.td){var all=S.dispatches.filter(function(r){return inRange(r.date,a,b)});o.d=all.filter(function(r){return o.apv||!r.approved});o.skip=all.length-o.d.length}
       if(o.tx)o.x=S.deductions.filter(function(x){return /^\d{4}-\d{2}$/.test(x.month||'')&&x.month+'-01'>=a&&monthLastDay(x.month)<=b});
-      if(o.ta)o.j=S.stockAdj.filter(function(x){return inRange(x.date,a,b)})}
+      if(o.ta)o.j=S.stockAdj.filter(function(x){return inRange(x.date,a,b)});
+      if(o.tl)o.l=S.loginLog.filter(function(x){var d=new Date(x.at||x.createdAt||'');if(isNaN(d.getTime()))return false;return inRange(new Date(d.getTime()+7*3600*1000).toISOString().slice(0,10),a,b)})}
     return o}
-  function cnt(o){return o.r.length+o.d.length+o.x.length+o.j.length}
+  function cnt(o){return o.r.length+o.d.length+o.x.length+o.j.length+o.l.length}
   function preview(){
     var o=sel();var p=$('#c_prev');var btn=$('#c_btn');
     if(o.err){p.innerHTML='<span class="imperr">'+esc(o.err)+'</span>';btn.disabled=true;return}
@@ -1690,7 +1702,8 @@ function clrInit(){
       (o.tr?'<li>รับสินค้าเข้า <b>'+o.r.length+'</b> รายการ · '+esc(sumLine(o.r,'in'))+'</li>':'')+
       (o.td?'<li>จ่ายสินค้าออก <b>'+o.d.length+'</b> รายการ · '+esc(sumLine(o.d,'out'))+(o.skip?' <span class="muted">(ไม่รวมที่อนุมัติแล้ว '+o.skip+' รายการ)</span>':'')+'</li>':'')+
       (o.tx?'<li>รายการหักรายเดือน <b>'+o.x.length+'</b> รายการ</li>':'')+
-      (o.ta?'<li>รายการปรับปรุงสต็อก <b>'+o.j.length+'</b> รายการ</li>':'')+'</ul>'+
+      (o.ta?'<li>รายการปรับปรุงสต็อก <b>'+o.j.length+'</b> รายการ</li>':'')+
+      (o.tl?'<li>ประวัติการเข้าระบบ <b>'+o.l.length+'</b> รายการ</li>':'')+'</ul>'+
       (n?((o.tr||o.td)?'<p class="small muted" style="margin:6px 0 0">ยอดสต็อกคงเหลือจะเปลี่ยนตามรายการรับเข้า/จ่ายออกที่ลบ ถ้าลบข้อมูลเก่า ให้ตั้งยอดยกมาใหม่ ณ วันที่หลังช่วงที่ลบก่อน เพื่อให้ยอดคงเหลือถูกต้อง</p>':''):'<p class="small muted" style="margin:6px 0 0">ไม่มีรายการในช่วงนี้</p>');
     btn.disabled=!n}
   function update(){stat();preview()}
@@ -1700,6 +1713,7 @@ function clrInit(){
     if(o.r.length)saveCsv('สำรองรับเข้า-'+nm+'.csv',bkRcv(sortRecs(o.r)));
     if(o.d.length)saveCsv('สำรองจ่ายออก-'+nm+'.csv',bkDisp(sortRecs(o.d)));
     if(o.x.length)saveCsv('สำรองรายการหัก-'+nm+'.csv',[['เดือน','รถร่วม','ค่าเช่า GPS','ค่าประกันภัยสินค้า','ค่าน้ำมัน','รายการหนี้ของพนักงาน','ค่าสินค้าเสียหาย','ค่าฝึกอบรม','หักเงินสะสม','หมายเหตุ']].concat(o.x.slice().sort(function(a,b){return String(a.month).localeCompare(String(b.month))}).map(function(x){var t=byId(S.trucks,x.truckId);return [x.month,t?t.plate:x.truckId,x.gps,x.insurance,x.fuel,x.loan,x.damage,x.training,x.savings,x.note]})));
+    if(o.l.length)saveCsv('สำรองประวัติการเข้าระบบ-'+nm+'.csv',[['วัน-เวลา','ชื่อ','ชื่อผู้ใช้','สิทธิ์','เหตุการณ์','อุปกรณ์']].concat(o.l.map(function(r){return [fmtTs(r.at||r.createdAt),r.name||'',r.username||'',ROLE[r.role]||r.role||'',r.event==='login'?'เข้าสู่ระบบ':r.event==='logout'?'ออกจากระบบ':'เข้าไม่สำเร็จ',r.device||'']})));
     if(o.j.length)saveCsv('สำรองปรับปรุงสต็อก-'+nm+'.csv',[['วันที่','สินค้า/ประเภท','จำนวน(ตัน)','เหตุผล','ผู้บันทึก','วันที่ในระบบ']].concat(o.j.map(function(a){return [a.date,keyFull(a.key),a.qty,a.reason,a.by,a.at]})))}
   return {update:update,
     change:function(t){if(/^c_/.test(t.id))preview()},
@@ -1710,13 +1724,13 @@ function clrInit(){
         if(!cnt(o)){$('#c_msg').textContent='ไม่มีรายการในช่วงนี้';return true}
         bkFiles(o,fmtDate(o.a).replace(/\//g,'-')+'_ถึง_'+fmtDate(o.b).replace(/\//g,'-'));$('#c_msg').textContent='ดาวน์โหลดไฟล์สำรองแล้ว';return true}
       if(a==='cdel'){var o2=sel();if(o2.err||!cnt(o2))return true;var m=cnt(o2);
-        var parts=[];if(o2.r.length)parts.push('รับสินค้าเข้า <b>'+o2.r.length+'</b> รายการ');if(o2.d.length)parts.push('จ่ายสินค้าออก <b>'+o2.d.length+'</b> รายการ');if(o2.x.length)parts.push('รายการหักรายเดือน <b>'+o2.x.length+'</b> รายการ');if(o2.j.length)parts.push('ปรับปรุงสต็อก <b>'+o2.j.length+'</b> รายการ');
+        var parts=[];if(o2.r.length)parts.push('รับสินค้าเข้า <b>'+o2.r.length+'</b> รายการ');if(o2.d.length)parts.push('จ่ายสินค้าออก <b>'+o2.d.length+'</b> รายการ');if(o2.x.length)parts.push('รายการหักรายเดือน <b>'+o2.x.length+'</b> รายการ');if(o2.l.length)parts.push('ประวัติการเข้าระบบ <b>'+o2.l.length+'</b> รายการ');if(o2.j.length)parts.push('ปรับปรุงสต็อก <b>'+o2.j.length+'</b> รายการ');
         openModal('ยืนยันการลบข้อมูล','<div class="full"><p style="margin:0 0 8px">จะลบ '+parts.join(' · ')+' ในช่วง '+fmtDate(o2.a)+' – '+fmtDate(o2.b)+' การลบย้อนกลับไม่ได้</p><p class="muted small" style="margin:0 0 10px">ดาวน์โหลดสำรองช่วงนี้ก่อนหรือยัง ถ้ายังให้ปิดหน้าต่างนี้แล้วกดปุ่มดาวน์โหลดสำรองก่อน</p></div>'+
           '<label class="f full"><span>พิมพ์คำว่า “ลบ” เพื่อยืนยัน</span><input id="f_cf" name="cf" autocomplete="off"></label><p class="note full" id="c_prog" role="status"></p>',
           {submit:'ลบ '+m+' รายการ',danger:true,onSubmit:function(f){
             if(f.elements.cf.value.trim()!=='ลบ')return {focus:'f_cf'};
             var cur=sel();
-            var jobs=cur.r.map(function(r){return 'receipts/'+r.id}).concat(cur.d.map(function(r){return 'dispatches/'+r.id}),cur.x.map(function(r){return 'deductions/'+r.id}),cur.j.map(function(r){return 'stockAdj/'+r.id}));
+            var jobs=cur.r.map(function(r){return 'receipts/'+r.id}).concat(cur.d.map(function(r){return 'dispatches/'+r.id}),cur.x.map(function(r){return 'deductions/'+r.id}),cur.j.map(function(r){return 'stockAdj/'+r.id}),cur.l.map(function(r){return 'loginLog/'+r.id}));
             var total=jobs.length,done=0;
             function next(){if(!jobs.length)return Promise.resolve();var ch=jobs.splice(0,10);
               return Promise.all(ch.map(function(p){return db.doc(p).delete()})).then(function(){done+=ch.length;var pg=$('#c_prog');if(pg)pg.textContent='ลบแล้ว '+done+' / '+total+' รายการ…'}).then(next)}
@@ -2830,6 +2844,76 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
   function start(){new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});sched();setInterval(sync,250)}
   if(document.body)start();else document.addEventListener('DOMContentLoaded',start)
 })();
+
+/* ---------- login history (Admin only): who signed in / out and failed attempts, server time ---------- */
+function vSetLogins(host){
+  var st=F.lg=F.lg||{q:'',ev:'all',from:'',to:''};
+  var ac=F.lg2=F.lg2||{u:'all',from:todayISO().slice(0,8)+'01',to:todayISO()};
+  var EV={login:['เข้าสู่ระบบ','ok'],logout:['ออกจากระบบ','off'],fail:['เข้าไม่สำเร็จ','bad']};
+  host.innerHTML='<div class="vhead"><div><h1>ประวัติการเข้าระบบ</h1><p class="muted small">บันทึกการเข้า ออกจากระบบ และการกรอกรหัสผ่านไม่ถูกต้อง เวลาอ้างอิงจากเซิร์ฟเวอร์ เห็นได้เฉพาะ Admin</p></div>'+
+    '</div>'+
+    '<div class="panel pad" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">สรุปการทำงานของผู้ใช้</h3><button class="btn ghost" data-act="csv2" type="button">ส่งออก CSV</button></div>'+
+    '<p class="muted small" style="margin:6px 0 10px">จำนวนรายการที่แต่ละคนบันทึก แก้ไข และดำเนินการในช่วงเวลาที่เลือก (นับตามวันเวลาที่ทำรายการ ไม่รวมรายการที่ระบบทำให้อัตโนมัติสำหรับรถขนส่งอื่น)</p>'+
+    '<div class="filters"><label>ผู้ใช้งาน<select id="au"></select></label><label>ตั้งแต่วันที่<input type="date" id="afrom"></label><label>ถึงวันที่<input type="date" id="ato"></label></div>'+
+    '<div id="abody"></div></div>'+
+    '<div class="vhead" style="margin-bottom:8px"><div><h3 style="margin:0">ประวัติการเข้า-ออกระบบ</h3></div><div class="actions"><button class="btn ghost" data-act="csv" type="button">ส่งออก CSV</button></div></div>'+
+    '<div class="filters"><label>ค้นหา<input id="lgq" type="search" placeholder="ชื่อ ชื่อผู้ใช้ อุปกรณ์"></label>'+
+    '<label>เหตุการณ์<select id="lgev"><option value="all">ทั้งหมด</option><option value="login">เข้าสู่ระบบ</option><option value="logout">ออกจากระบบ</option><option value="fail">เข้าไม่สำเร็จ</option></select></label>'+
+    '<label>ตั้งแต่วันที่<input type="date" id="lgfrom"></label><label>ถึงวันที่<input type="date" id="lgto"></label></div><div id="vbody"></div>';
+  function at(r){return r.at||r.createdAt||''}
+  function dayOf(r){var d=new Date(at(r));if(isNaN(d.getTime()))return '';var p=new Date(d.getTime()+7*3600*1000).toISOString();return p.slice(0,10)}
+  function rows(){var q=(st.q||'').trim().toLowerCase();
+    return S.loginLog.filter(function(r){
+      if(st.ev!=='all'&&r.event!==st.ev)return false;var d=dayOf(r);if(st.from&&d<st.from)return false;if(st.to&&d>st.to)return false;
+      if(!q)return true;return [r.name,r.username,r.device,ROLE[r.role]||r.role].join(' ').toLowerCase().indexOf(q)>=0})
+      .sort(function(a,b){return at(b)<at(a)?-1:at(b)>at(a)?1:0})}
+  var cur=[],curA=[];
+  function bkk(iso){var d=new Date(iso||'');return isNaN(d.getTime())?'':new Date(d.getTime()+7*3600*1000).toISOString().slice(0,10)}
+  var ACOLS=[['rcv','บันทึกรับเข้า'],['dsp','บันทึกจ่ายออก'],['edt','แก้ไขรายการ'],['crs','บันทึก CRS'],['ret','รับคืนเอกสาร'],['inv','บันทึก Invoice'],['apv','อนุมัติ']];
+  function activity(){
+    var a=ac.from,b=ac.to,m={};
+    function row(id,name){if(!m[id])m[id]={id:id,name:name||'',rcv:0,dsp:0,edt:0,crs:0,ret:0,inv:0,apv:0};if(name&&!m[id].name)m[id].name=name;return m[id]}
+    function inr(iso){var d=bkk(iso);return !!d&&(!a||d>=a)&&(!b||d<=b)}
+    S.staff.forEach(function(u){row(u.id,u.name)});
+    S.receipts.forEach(function(r){if(r.recordedById&&inr(r.recordedAt))row(r.recordedById,r.recordedByName).rcv++;(r.editLog||[]).forEach(function(e){if(e.byId&&inr(e.at))row(e.byId,e.by).edt++})});
+    S.dispatches.forEach(function(r){if(r.recordedById&&inr(r.recordedAt))row(r.recordedById,r.recordedByName).dsp++;(r.editLog||[]).forEach(function(e){if(e.byId&&inr(e.at))row(e.byId,e.by).edt++});
+      if(r.otherCarrier)return;
+      if(r.csById&&r.csDoc&&r.csDoc!=='-'&&inr(r.csAt))row(r.csById,r.csByName).crs++;
+      if(r.docReturnedById&&inr(r.docReturnedAt))row(r.docReturnedById,r.docReturnedBy).ret++;
+      if(r.invoiceById&&r.invoiceNo&&r.invoiceNo!=='-'&&inr(r.invoiceAt))row(r.invoiceById,r.invoiceByName).inv++;
+      if(r.approved&&r.approvedById&&inr(r.approvedAt))row(r.approvedById,r.approvedByName).apv++});
+    var rows=Object.keys(m).map(function(k){var o=m[k];o.tot=o.rcv+o.dsp+o.edt+o.crs+o.ret+o.inv+o.apv;return o});
+    if(ac.u!=='all')rows=rows.filter(function(o){return o.id===ac.u});
+    return rows.sort(function(x,y){return y.tot-x.tot||String(x.name).localeCompare(String(y.name),'th')})}
+  function updateA(){
+    $('#au').innerHTML='<option value="all">ทุกคน</option>'+S.staff.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'th')}).map(function(u){return '<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>'}).join('');
+    $('#au').value=ac.u;$('#afrom').value=ac.from;$('#ato').value=ac.to;
+    curA=activity();var T={tot:0};ACOLS.forEach(function(c){T[c[0]]=0});curA.forEach(function(o){ACOLS.forEach(function(c){T[c[0]]+=o[c[0]]});T.tot+=o.tot});
+    var h='<div class="tablewrap"><table><thead><tr><th>ผู้ใช้งาน</th>'+ACOLS.map(function(c){return '<th class="num">'+c[1]+'</th>'}).join('')+'<th class="num">รวม</th></tr></thead><tbody>';
+    if(!curA.length)h+='<tr><td colspan="'+(ACOLS.length+2)+'"><div class="empty">ไม่มีข้อมูลผู้ใช้</div></td></tr>';
+    curA.forEach(function(o){h+='<tr'+(o.tot?'':' class="inact"')+'><td><b>'+esc(o.name||'–')+'</b></td>'+ACOLS.map(function(c){return '<td class="num">'+(o[c[0]]?nf(o[c[0]]):'–')+'</td>'}).join('')+'<td class="num"><b>'+nf(o.tot)+'</b></td></tr>'});
+    h+='</tbody>'+(curA.length>1?'<tfoot><tr><td>รวมทั้งหมด</td>'+ACOLS.map(function(c){return '<td class="num">'+nf(T[c[0]])+'</td>'}).join('')+'<td class="num">'+nf(T.tot)+'</td></tr></tfoot>':'')+'</table></div>';
+    $('#abody').innerHTML=h}
+  function update(){
+    updateA();
+    $('#lgq').value=st.q;$('#lgev').value=st.ev;$('#lgfrom').value=st.from;$('#lgto').value=st.to;
+    cur=rows();var today=todayISO();
+    var tl=S.loginLog.filter(function(r){return r.event==='login'&&dayOf(r)===today}).length,tf=S.loginLog.filter(function(r){return r.event==='fail'&&dayOf(r)===today}).length;
+    var cols=[
+      {h:'วันที่ / เวลา',f:function(r){return '<b>'+esc(fmtDate(dayOf(r)))+'</b><span class="sub nw">'+esc(fmtTs(at(r)).replace(/^[^ ]+ /,''))+'</span>'}},
+      {h:'ผู้ใช้',f:function(r){return r.event==='fail'?'<b>'+esc(r.username||'–')+'</b><span class="sub nw">ไม่พบ/รหัสไม่ถูกต้อง</span>':'<b>'+esc(r.name||'–')+'</b><span class="sub nw">'+esc(r.username||'')+'</span>'}},
+      {h:'สิทธิ์',f:function(r){return esc(ROLE[r.role]||r.role||'–')}},
+      {h:'เหตุการณ์',f:function(r){var e=EV[r.event]||[r.event||'–','off'];return '<span class="chip '+e[1]+'">'+esc(e[0])+'</span>'}},
+      {h:'อุปกรณ์',f:function(r){return esc(r.device||'–')}}];
+    $('#vbody').innerHTML='<p class="muted small" style="margin:0 0 8px">วันนี้เข้าสู่ระบบ '+nf(tl)+' ครั้ง · เข้าไม่สำเร็จ '+nf(tf)+' ครั้ง · ทั้งหมดที่เก็บไว้ '+nf(S.loginLog.length)+' รายการ (ลบรายการเก่าได้ที่ ตั้งค่าอื่นๆ)</p>'+
+      '<div class="panel">'+tbl(cols,cur,{pg:'lg',empty:'ยังไม่มีประวัติการเข้าระบบตามเงื่อนไขนี้'})+'</div>'}
+  return {update:update,
+    change:function(t){if(t.id==='au'){ac.u=t.value;updateA()}else if(t.id==='afrom'){ac.from=t.value;updateA()}else if(t.id==='ato'){ac.to=t.value;updateA()}else if(t.id==='lgev'){st.ev=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='lgfrom'){st.from=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='lgto'){st.to=t.value;F.pg&&(F.pg.lg=1);update()}},
+    input:function(t){if(t.id==='lgq'){st.q=t.value;F.pg&&(F.pg.lg=1);update()}},
+    act:function(a){if(a==='csv2'){saveCsv('สรุปการทำงานของผู้ใช้.csv',[['ผู้ใช้งาน'].concat(ACOLS.map(function(c){return c[1]}),['รวม'])].concat(curA.map(function(o){return [o.name].concat(ACOLS.map(function(c){return o[c[0]]}),[o.tot])})));return}
+      if(a==='csv'){var l=cur.map(function(r){var e=EV[r.event]||[r.event||''];return [fmtDate(dayOf(r)),fmtTs(at(r)),r.name||'',r.username||'',ROLE[r.role]||r.role||'',e[0],r.device||'']});
+      saveCsv('ประวัติการเข้าระบบ.csv',[['วันที่','วัน-เวลา','ชื่อ','ชื่อผู้ใช้','สิทธิ์','เหตุการณ์','อุปกรณ์']].concat(l))}}};
+}
 
 boot();
 })();
