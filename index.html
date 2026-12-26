@@ -1950,7 +1950,7 @@ function vRepPay(host){
   function cancelHist(d){var h=(d&&d.cancelHistory)||[];if(!h.length)return '';return '<div class="muted small" style="margin-top:10px">ประวัติการยกเลิกเอกสารเดิม: '+h.map(function(x){return esc(x.docNo)+' (ยกเลิกโดย '+esc(x.by||'–')+' '+fmtTs(x.at)+' · '+esc(x.reason||'–')+')'}).join(' · ')+'</div>'}
   function docPanel(r,m){
     var h='<div class="panel pad" style="margin-top:14px"><h3 style="margin:0 0 6px">เอกสารการจ่ายรถร่วม '+fmtMonth(m)+'</h3>';
-    if(r.doc){var d=r.doc;h+='<p style="margin:0 0 6px"><b>เลขที่ '+esc(d.docNo)+'</b> · ทำโดย '+esc(d.createdBy||'–')+' เมื่อ '+fmtTs(d.createdAt)+(d.updatedAt&&d.updatedAt!==d.createdAt?' · ปรับปรุงล่าสุดโดย '+esc(d.updatedBy||'–')+' เมื่อ '+fmtTs(d.updatedAt):'')+'</p>'+
+    if(r.doc){var d=r.doc;h+='<p style="margin:0 0 6px"><b>เลขที่ '+esc(d.docNo)+'</b> · ทำโดย '+esc(d.createdBy||'–')+' เมื่อ '+fmtTs(d.createdAt)+(d.updatedAt&&d.updatedAt!==d.createdAt?' · ปรับปรุงล่าสุดโดย '+esc(d.updatedBy||'–')+' เมื่อ '+fmtTs(d.updatedAt):'')+'</p>'+(d.docRemark?'<p class="muted small" style="margin:0 0 6px">รายละเอียด: '+esc(d.docRemark)+'</p>':'')+
       '<p class="muted small" style="margin:0 0 8px">ยอดในเอกสาร: ค่าขนส่งรวม '+baht(d.gross)+' · หัก รายการค่าใช้จ่ายอื่นๆ '+baht(d.ded)+' · คงเหลือที่ต้องจ่าย <b>'+baht(d.net)+'</b></p>'+
       (docStale(r)?'<p class="err" style="padding:0;margin:0 0 8px">ตัวเลขปัจจุบันเปลี่ยนไปจากเอกสาร (คงเหลือตอนนี้ '+baht(r.net)+') กด “ปรับปรุงเอกสาร” เพื่อบันทึกตามยอดล่าสุด</p>':'')+
       (can?'<div class="opts">'+(r.canPay?'<button class="btn" data-act="mkdoc" data-id="'+r.id+'">ปรับปรุงเอกสารตามยอดล่าสุด</button>':'')+'<button class="btn danger" data-act="cancelpay" data-id="'+r.id+'">ยกเลิกเอกสารการจ่าย</button></div>':'')+
@@ -1996,14 +1996,25 @@ function vRepPay(host){
     return db.doc(path).update(full).catch(function(){return db.doc(path).set(full)})}
   function docNoFor(m){var yy=String((+m.slice(0,4)+543)%100).padStart(2,'0')+m.slice(5,7),mx=0;
     S.payDocs.forEach(function(d){if(d.month===m){var n=parseInt(String(d.docNo||'').split('-').pop(),10);if(n>mx)mx=n}});return {pre:'PAY-'+yy+'-',max:mx}}
-  function buildDoc(r,m,c,old,no){var now=new Date().toISOString();var o={month:m,truckId:r.id,plate:r.plate,driver:r.driver,bank:r.t.bank||'',account:r.t.account||'',docNo:old?old.docNo:no,
+  function buildDoc(r,m,c,old,no,remark){var now=new Date().toISOString();var o={month:m,truckId:r.id,plate:r.plate,driver:r.driver,bank:r.t.bank||'',account:r.t.account||'',docNo:no,docRemark:remark||'',
       trips:r.trips,tripsText:tripsLine(r.tally),tripIds:r.use.map(function(d){return d.id}),gross:r.gross,feePct:c.fee,fee:r.fee,pay:r.pay,load:r.load,loadN:r.loadN,sub:r.sub,ded:r.ded,net:r.net,note:r.note||'',
       savBefore:r.savBefore,savAfter:r.savAfter,pendingN:r.pendingN,createdBy:old?old.createdBy:user.name,createdById:old?old.createdById:user.id,createdAt:old?old.createdAt:now,updatedBy:user.name,updatedAt:now,rev:(old&&old.rev||0)+1};
     var hist=old?(old.cancelHistory||[]):(r.cancelled?(r.cancelled.cancelHistory||[]).concat([{docNo:r.cancelled.docNo,by:r.cancelled.cancelledBy,at:r.cancelled.cancelledAt,reason:r.cancelled.cancelReason}]):[]);if(hist.length)o.cancelHistory=hist;
     DEDIN.forEach(function(q){o[q]=r[q]||0});return o}
-  function makeDocs(list,m){var c=cfg();var base=docNoFor(m);var n=base.max;
-    return list.reduce(function(p,r){return p.then(function(){var old=r.doc||null;var no=old?null:base.pre+String(++n).padStart(3,'0');
-      return ensureDed(r,m).then(function(){return db.doc('payDocs/'+m+'_'+r.id).set(buildDoc(r,m,c,old,no))})})},Promise.resolve())}
+  function docNoTaken(no,selfId){var k=docKey(no);return S.payDocs.some(function(d){return d.id!==selfId&&d.status!=='cancelled'&&docKey(d.docNo)===k})}
+  function makeDoc(r,m,no,remark){var c=cfg();var old=r.doc||null;
+    return ensureDed(r,m).then(function(){return db.doc('payDocs/'+m+'_'+r.id).set(buildDoc(r,m,c,old,no,remark))})}
+  /* the pay document number is typed by the user (unique among active documents); also used to change the number/remark of an existing document */
+  function docForm(r,m){var old=r.doc||null,id=m+'_'+r.id;
+    openModal(old?'ปรับปรุงเอกสารการจ่ายรถร่วม':'บันทึกเอกสารการจ่ายรถร่วม',
+      '<p class="full" style="margin:0 0 6px"><b>'+esc(r.plate)+'</b> · '+esc(r.driver||'')+' · '+fmtMonth(m)+' · คงเหลือที่ต้องจ่าย <b>'+baht(r.net)+'</b></p>'+
+      fld('เลขที่เอกสารจ่าย','docNo',{value:old?old.docNo:(r.cancelled?r.cancelled.docNo:''),req:1,full:1,ph:'กำหนดเลขที่เอง'})+
+      '<div class="f full"><span>รายละเอียดอื่นๆ ของเอกสาร</span><textarea name="docRemark" id="f_docRemark">'+esc(old?old.docRemark:'')+'</textarea></div>'+
+      (old?'<p class="hint full">ยอดในเอกสารจะปรับตามตัวเลขล่าสุดในหน้านี้ ถ้าต้องแก้เลขที่หรือรายละเอียดหลังจากนี้ ยกเลิกเอกสารแล้วบันทึกใหม่ได้</p>':'<p class="hint full">ยอดทั้งหมดในหน้านี้จะถูกเก็บไว้ในเอกสาร ทำได้เมื่อเที่ยวงานของรถคันนี้อนุมัติครบทุกเที่ยว</p>'),
+      {submit:old?'ปรับปรุงเอกสาร':'บันทึกเอกสาร',
+       onSubmit:function(f){var no=String(f.elements.docNo.value||'').trim();if(!no)return {focus:'f_docNo',msg:'กรอกเลขที่เอกสารจ่ายก่อนบันทึก'};
+         if(docNoTaken(no,id))return {focus:'f_docNo',msg:'เลขที่เอกสารจ่าย “'+no+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำกับเอกสารที่ยังใช้งานอยู่)'};
+         return makeDoc(r,m,no,String(f.elements.docRemark.value||'').trim()).then(update)}})}
   return {update:update,
     change:function(t){
       if(t.id==='pm'){st.month=t.value;update()}else if(t.id==='pt'){st.truck=t.value;update()}
@@ -2014,9 +2025,9 @@ function vRepPay(host){
       if(a==='open'){st.truck=t.dataset.id;update();window.scrollTo(0,0)}
       else if(a==='mkdoc'){var r0=curR;if(!r0||!can)return;var m0=month();
         if(!r0.canPay){openModal('บันทึกเอกสารไม่ได้','<p class="full" style="margin:0">'+esc(payBlock(r0))+'</p>',{submit:'ตกลง'});return}
-        makeDocs([r0],m0).then(update).catch(failModal)}
+        docForm(r0,m0)}
       else if(a==='cancelpay'){var r1=curR;if(!r1||!can||!r1.doc)return;var m2=month();
-        openModal('ยกเลิกเอกสารการจ่ายรถร่วม','<p class="full" style="margin:0">ยกเลิกเอกสารเลขที่ <b>'+esc(r1.doc.docNo)+'</b> ของรถ '+esc(r1.plate)+' · '+fmtMonth(m2)+' เลขที่เอกสารนี้จะไม่ถูกนำกลับมาใช้ และบันทึกใหม่ได้หลังตรวจสอบอีกครั้ง</p>'+
+        openModal('ยกเลิกเอกสารการจ่ายรถร่วม','<p class="full" style="margin:0">ยกเลิกเอกสารเลขที่ <b>'+esc(r1.doc.docNo)+'</b> ของรถ '+esc(r1.plate)+' · '+fmtMonth(m2)+' แก้ไขรายละเอียดแล้วบันทึกใหม่ได้ (ใช้เลขที่เดิมหรือเลขที่ใหม่ก็ได้)</p>'+
           '<div class="f full"><span>เหตุผลที่ยกเลิก *</span><textarea name="why" id="f_why"></textarea></div>',{submit:'ยกเลิกเอกสาร',danger:true,
           onSubmit:function(f){var why=f.elements.why.value.trim();if(!why)return {focus:'f_why',msg:'ระบุเหตุผลที่ยกเลิกเอกสาร'};
             return db.doc('payDocs/'+m2+'_'+r1.id).update({status:'cancelled',cancelledBy:user.name,cancelledById:user.id,cancelledAt:new Date().toISOString(),cancelReason:why}).then(update)}})}
