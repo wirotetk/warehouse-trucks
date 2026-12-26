@@ -325,7 +325,7 @@ var P={
   add:function(u){return u.role==='admin'||u.role==='bow'},
   del:function(u){return u.role==='admin'},
   editRcv:function(u,r){return u.role==='admin'||(u.role==='bow'&&isoLocalDate(r.recordedAt)===todayISO())},
-  editDisp:function(u,r){return u.role==='admin'||(u.role==='bow'&&!r.csDoc)},
+  editDisp:function(u,r){return u.role==='admin'||(u.role==='bow'&&(!r.csDoc||!!r.otherCarrier))},
   cs:function(u){return u.role==='admin'||u.role==='teoy'},
   ret:function(u){return u.role==='admin'||u.role==='bow'},
   approve:function(u){return u.role==='admin'||u.role==='fon'},
@@ -342,7 +342,7 @@ function can(v){if(!user)return false;if(user.role==='admin')return !(user.setti
 var DEFAULT_SOURCE='โรงงานสระบุรี';
 /* document numbers compare ignoring spaces and case */
 function docKey(v){return String(v==null?'':v).replace(/\s+/g,'').toLowerCase()}
-function docTaken(list,field,val,selfId){var k=docKey(val);if(!k)return false;return list.some(function(r){return r.id!==selfId&&docKey(r[field])===k})}
+function docTaken(list,field,val,selfId){var k=docKey(val);if(!k||k==='-')return false;return list.some(function(r){return r.id!==selfId&&docKey(r[field])===k})}
 function isAct(x){return !x||x.active!==false}
 function actNames(list,cur){return list.filter(function(x){return isAct(x)||x.name===cur})}
 function sourceNames(){var l=S.sources.filter(isAct).slice().sort(function(a,b){return ((+a.seq||0)-(+b.seq||0))||a.name.localeCompare(b.name,'th')}).map(function(x){return x.name}).filter(function(n){return n!==DEFAULT_SOURCE});return [DEFAULT_SOURCE].concat(l)}
@@ -381,9 +381,9 @@ function isRet(r){return !!(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate)
 function retWhen(r){return r.docReturnedAt?fmtTs(r.docReturnedAt):r.docReceivedAt?fmtTs(r.docReceivedAt):fmtDate(r.docReceivedDate)}
 function retBy(r){return r.docReturnedBy||r.docReceivedBy||'–'}
 function loadTxt(r){return r.product==='ceramic'&&r.loadFee===true&&(+r.loadFeeAmt||0)>0?'ค่าตัก '+nf(+r.loadFeeAmt)+' บาท'+(r.loadFeeDoc?' ('+r.loadFeeDoc+')':''):''}
-function gearTxt(r){var p=+r.palletsBack,g=+r.slingsBack;return r.product==='ceramic'&&p>=0&&r.palletsBack!==''&&r.palletsBack!=null?'พาเลทเปล่ากลับ '+p+' ตัว':r.product==='cement'&&g>=0&&r.slingsBack!==''&&r.slingsBack!=null?'พีสลิงคืนคลัง '+g+' อัน':''}
-function docStat(r){if(r.otherCarrier)return '<span class="chip off">รถขนส่งอื่น</span><span class="sub nw">ไม่ต้องบันทึก CRS / รับคืน / อนุมัติ</span>';if(!r.csDoc)return '<span class="chip bad">ยังไม่มีเลข CRS</span>';if(!isRet(r))return '<span class="chip warn">รอรับคืนเอกสาร</span>';return '<span class="chip ok">เอกสารครบ</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'}
-function retChip(r){if(r.otherCarrier)return '<span class="chip off">รถขนส่งอื่น</span>';return isRet(r)?'<span class="chip ok">รับคืนเอกสารแล้ว</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'+(gearTxt(r)?'<span class="sub nw">'+esc(gearTxt(r))+'</span>':''):'<span class="chip warn">รอรับคืนเอกสาร</span>'}
+function gearTxt(r){var p=+r.palletsBack;return r.product==='ceramic'&&p>=0&&r.palletsBack!==''&&r.palletsBack!=null?'พาเลทเปล่ากลับ '+p+' ตัว':''}
+function docStat(r){if(r.otherCarrier)return '<div>'+csNo('-')+'</div><span class="chip off">รถขนส่งอื่น</span><span class="sub nw">รับคืนอัตโนมัติ '+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>';if(!r.csDoc)return '<span class="chip bad">ยังไม่มีเลข CRS</span>';if(!isRet(r))return '<span class="chip warn">รอรับคืนเอกสาร</span>';return '<span class="chip ok">เอกสารครบ</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'}
+function retChip(r){if(r.otherCarrier)return '<span class="chip off">รถขนส่งอื่น</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>';return isRet(r)?'<span class="chip ok">รับคืนเอกสารแล้ว</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'+(gearTxt(r)?'<span class="sub nw">'+esc(gearTxt(r))+'</span>':''):'<span class="chip warn">รอรับคืนเอกสาร</span>'}
 function apvChip(r){return r.approved?'<span class="chip ok">อนุมัติแล้ว</span><span class="sub nw">'+esc(r.approvedByName||'')+' · '+fmtTs(r.approvedAt)+'</span>':'<span class="chip warn">รอตรวจสอบ</span>'}
 
 var MENU=[['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
@@ -935,14 +935,15 @@ function vReceipts(host){
 }
 
 /* ---------- dispatch ---------- */
+function dispIso(date,tm){var t=String(tm||'00:00').replace('.',':');if(/^\d{1,2}:\d{2}$/.test(t)&&t.length===4)t='0'+t;var d=new Date(date+'T'+t+':00+07:00');return isNaN(d.getTime())?new Date().toISOString():d.toISOString()}
 function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docReturnedBy:user.name,docReturnedById:user.id};if(extra)Object.keys(extra).forEach(function(k){d[k]=extra[k]});return db.doc('dispatches/'+id).update(d)}
-  /* returning documents also asks what came back with the truck: empty pallets (ceramic) or P-slings (cement) */
+  /* returning documents asks, for ceramic only, how many empty pallets came back and whether there was a loading fee; cement asks nothing extra */
   function retForm(ids,done){
     var list=ids.map(function(i){return byId(S.dispatches,i)}).filter(function(x){return x&&x.csDoc&&!isRet(x)});if(!list.length)return;
     var rows=list.map(function(x,i){var cer=x.product==='ceramic',cem=x.product==='cement';
-      var q=cer?'พาเลทเปล่าที่ตีกลับ (ตัว)':cem?'พีสลิงคืนคลัง (อัน)':'';
+      var q=cer?'พาเลทเปล่าที่ตีกลับ (ตัว)':'';
       return '<div class="full" style="margin:0 0 4px"><b>'+esc(x.plate)+'</b> <span class="muted">'+fmtDate(x.date)+' · '+esc(pName(x))+' · '+esc(x.transportDoc||'')+'</span></div>'+
-        (q?fld(q,'n'+i,{type:'number',min:0,step:1,full:1,req:0,ph:'ไม่มีให้เว้นว่าง'}):'<p class="hint full" style="margin:0 0 6px">สินค้านี้ไม่ต้องระบุอุปกรณ์ที่ตีกลับ</p>')+
+        (q?fld(q,'n'+i,{type:'number',min:0,step:1,full:1,req:0,ph:'ไม่มีให้เว้นว่าง'}):cem?'':'<p class="hint full" style="margin:0 0 6px">สินค้านี้ไม่ต้องระบุอุปกรณ์ที่ตีกลับ</p>')+
         (cer?selFld('มีค่าตักสินค้าปลายทางหรือไม่ (ทุกเที่ยว)','lf'+i,'<option value="0" selected>ไม่มีค่าตัก</option><option value="1">มีค่าตัก</option>',{full:1,req:1})+
           '<div class="full lfx" data-lfx="'+i+'" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+fld('ยอดค่าตัก (บาท)','la'+i,{type:'number',min:0,step:'0.01',ph:'ตามบิลที่คนขับส่งมา'})+fld('เลขที่เอกสาร/บิลค่าตัก (ถ้ามี)','ld'+i,{})+'</div>':'')}).join('');
     openModal('รับคืนเอกสาร '+(list.length>1?list.length+' เที่ยว':''),rows+'<p class="hint full">ผู้รับคืน '+esc(user.name)+' · วันเวลาตามระบบตอนกดบันทึก</p>',{submit:'บันทึกรับคืน',
@@ -951,7 +952,7 @@ function retWrite(id,extra){var d={docReturnedAt:new Date().toISOString(),docRet
       onSubmit:function(f){var out=[];
         for(var i=0;i<list.length;i++){var x=list[i],el=f.elements['n'+i],ex={};
           if(el){var v=String(el.value).trim();if(v==='')v='0';if(!/^\d+$/.test(v))return 'ระบุจำนวนที่ตีกลับของรถ '+x.plate+' เป็นเลขจำนวนเต็ม (ไม่มีให้เว้นว่าง)';
-            ex[x.product==='ceramic'?'palletsBack':'slingsBack']=parseInt(v,10)}
+            ex.palletsBack=parseInt(v,10)}
           var ls=f.elements['lf'+i];
           if(ls){if(ls.value==='')return {focus:'f_lf'+i,msg:'เลือกว่ารถ '+x.plate+' มีค่าตักสินค้าปลายทางหรือไม่'};
             if(ls.value==='1'){var am=parseFloat(f.elements['la'+i].value);if(!(am>0))return {focus:'f_la'+i,msg:'ระบุยอดค่าตักของรถ '+x.plate+' เป็นจำนวนเงินมากกว่า 0'};
@@ -1055,9 +1056,9 @@ function vDispatch(host){
         bindProduct(f,'out',rec);bindItems(f,cfg().cementWeight,calc);f.elements.rate.addEventListener('input',calc);calc();
         var ox=f.elements.other,rl=f.elements.remark.parentNode.firstChild;function tog(){var on=ox.checked;f.querySelectorAll('[data-jt]').forEach(function(el){el.style.display=on?'none':''});
           rl.textContent=on?'หมายเหตุ (ระบุทะเบียนรถขนส่งอื่น/ผู้มารับ) *':'หมายเหตุ';
-          var cr=f.querySelector('input[name=product][value=ceramic]');if(cr){cr.closest('label').style.display=on?'none':'';
-            if(on&&cr.checked){var ce=f.querySelector('input[name=product][value=cement]');ce.checked=true;ce.dispatchEvent(new Event('change',{bubbles:true}))}}}
+}
         f.querySelectorAll('[data-addmaster]').forEach(function(b){b.addEventListener('click',function(){addMasterDialog(b.dataset.addmaster,f)})});
+        if(rec.id&&user.role!=='admin')ox.disabled=true;
         ox.addEventListener('change',tog);tog()},
       onSubmit:function(f){
         var e=f.elements;var oc=!!e.other.checked;var t=oc?null:byId(S.trucks,e.truck.value);
@@ -1071,7 +1072,7 @@ function vDispatch(host){
         if(docTaken(S.dispatches,'dispatchDoc',e.dispatchDoc.value,rec.id))return 'เลขใบจ่ายสินค้า “'+e.dispatchDoc.value.trim()+'” มีในระบบแล้ว (เลขที่ต้องไม่ซ้ำ)';
         var tm=normTime(e.time.value);if(tm===null)return TIME_ERR;
         var route=oc?'':e.route.value;if(!oc&&S.routes.some(isAct)&&!route)return {focus:'f_route'};
-        var prod=e.product.value;if(oc&&prod==='ceramic')return 'จ่ายสินค้าโดยไม่ผ่านรถร่วม จ่ายสินค้าเซรามิกไม่ได้';var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
+        var prod=e.product.value;var wt=readWeight(f,prod);if(typeof wt==='string')return wt;
         if(!oc&&wt.weight>MAX_OUT+0.0001)return 'น้ำหนักรวมต่อเที่ยวต้องไม่เกิน '+MAX_OUT+' ตัน (รถร่วม 1 คัน) ตอนนี้ '+nf(wt.weight)+' ตัน';
         var rate=null,freight=null,customer='';
         if(oc){}
@@ -1085,7 +1086,18 @@ function vDispatch(host){
         }else{if(e.freight.value==='')return {focus:'f_freight',msg:'กรอกค่าขนส่งเหมา (บาท/เที่ยว) ก่อนบันทึก'};freight=parseFloat(e.freight.value);if(!(freight>0))return 'ค่าขนส่งต้องมากกว่า 0'}
         var o=Object.assign({date:e.date.value,time:tm,otherCarrier:oc,truckId:oc?'':t.id,plate:oc?'รถขนส่งอื่น':t.plate,driver:oc?'':(t.driver||''),product:prod,productName:pOf(prod,rec.productName).name,trips:1,route:route,rate:rate,freight:freight,customer:customer,
           transportDoc:oc?'':e.transportDoc.value.trim(),dispatchDoc:e.dispatchDoc.value.trim(),remark:e.remark.value.trim()},wt);
-        return rec.id?db.doc('dispatches/'+rec.id).update(withEditLog('dispatches',rec,o)):db.collection('dispatches').add(Object.assign(o,stamp()));
+        /* other carrier / customer pick-up: documents are completed automatically (CRS "-", returned, invoice "-", approved by Admin), dated at the dispatch time */
+        var auto=null;
+        if(oc){
+          if(rec.id&&!rec.otherCarrier&&rec.csDoc&&rec.csDoc!=='-')return 'รายการนี้มีเลข CRS แล้ว เปลี่ยนเป็นไม่ผ่านรถร่วมไม่ได้';
+          if(!rec.id||!rec.otherCarrier||user.role==='admin'){var iso=dispIso(e.date.value,tm);
+            auto={csDoc:'-',csDate:e.date.value,csTime:tm||'',csById:user.id,csByName:user.name,csAt:iso,
+              docReturnedAt:iso,docReturnedBy:user.name,docReturnedById:user.id,
+              invoiceNo:'-',invoiceById:user.id,invoiceByName:user.name,invoiceAt:iso,
+              approved:true,approvedById:'',approvedByName:'Admin',approvedAt:iso}}
+        }else if(rec.id&&rec.otherCarrier){
+          auto={csDoc:'',csDate:'',csTime:'',csById:'',csByName:'',csAt:'',docReturnedAt:'',docReturnedBy:'',docReturnedById:'',invoiceNo:'',invoiceById:'',invoiceByName:'',invoiceAt:'',approved:false,approvedById:'',approvedByName:'',approvedAt:''}}
+        return rec.id?db.doc('dispatches/'+rec.id).update(Object.assign(withEditLog('dispatches',rec,o),auto||{})):db.collection('dispatches').add(Object.assign(o,auto||{},stamp()));
       }});
   }
   return {update:update,
@@ -2352,31 +2364,28 @@ function vStock(host,mode){
         csv:[['วันที่','เวลา','รายการ','สินค้า','ประเภท','อ้างอิง','รับเข้า(ตัน)','จ่ายออก(ตัน)','คงเหลือ(ตัน)']].concat(L.map(function(l){return [l.date,l.time||'',KL[l.kind][0],l.key.indexOf('c:')===0?SHORT.cement:keyLabel(l.key),l.key.indexOf('c:')===0?keyLabel(l.key):'',l.ref||'',l.inq?r2(l.inq):'',l.outq?r2(l.outq):'',r2(l.bal)]}))};
     }
   }
-  /* empty pallets (ceramic) waiting to go back to the factory, and P-slings (cement) returned to the warehouse */
-  function gearTotals(){var pal=0,sl=0;S.dispatches.forEach(function(r){if(r.product==='ceramic')pal+=+r.palletsBack||0;else if(r.product==='cement')sl+=+r.slingsBack||0});
-    var o=0,so=0;S.gearOut.forEach(function(g){if(g.kind==='sling')so+=(+g.qty||0);else o+=(+g.qty||0)});return {pal:pal,out:o,left:pal-o,sl:sl,slOut:so,slLeft:sl-so}}
+  /* empty pallets (ceramic) waiting to go back to the factory (cement P-slings are no longer tracked) */
+  function gearTotals(){var pal=0;S.dispatches.forEach(function(r){if(r.product==='ceramic')pal+=+r.palletsBack||0});
+    var o=0;S.gearOut.forEach(function(g){if(g.kind!=='sling')o+=(+g.qty||0)});return {pal:pal,out:o,left:pal-o}}
   var canGear=user.role==='admin'||user.role==='bow';
   function gearPanel(){var h=$('#gearp');if(!h)return;var t=gearTotals();
-    var gs=S.gearOut.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.at).localeCompare(String(a.at))});var gp=paged('gear',gs);
-    h.innerHTML='<header><h3>พาเลทเปล่าและพีสลิง</h3></header>'+
+    var gs=S.gearOut.filter(function(g){return g.kind!=='sling'}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.at).localeCompare(String(a.at))});var gp=paged('gear',gs);
+    h.innerHTML='<header><h3>พาเลทเปล่าเซรามิก</h3></header>'+
       '<div class="tablewrap"><table><thead><tr><th>รายการ</th><th class="num">รับกลับจากการขนส่ง</th><th class="num">ส่งคืนโรงงานแล้ว</th><th class="num">คงเหลือ</th></tr></thead><tbody>'+
       '<tr><td>พาเลทเปล่า (เซรามิก) รอส่งคืนโรงงาน · ตัว</td><td class="num">'+nf(t.pal)+'</td><td class="num">'+nf(t.out)+'</td><td class="num"><b'+(t.left<0?' style="color:var(--bad,#c0392b)"':'')+'>'+nf(t.left)+'</b></td></tr>'+
-      '<tr><td>พีสลิง (ปูนซีเมนต์ถุง) คืนคลัง · อัน</td><td class="num">'+nf(t.sl)+'</td><td class="num">'+nf(t.slOut)+'</td><td class="num"><b'+(t.slLeft<0?' style="color:var(--bad,#c0392b)"':'')+'>'+nf(t.slLeft)+'</b></td></tr></tbody></table></div>'+
+      '</tbody></table></div>'+
       (canGear?'<div class="addbar" style="margin:0;padding:12px 16px;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="gearout">บันทึกส่งคืนโรงงาน</button></div>':'')+
       '<div class="tablewrap"><table><thead><tr><th>วันที่ส่งคืน</th><th>รายการ</th><th class="num">จำนวน</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th>วันที่ในระบบ</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+
-      (gs.length?gp.view.map(function(g){return '<tr><td>'+fmtDate(g.date)+'</td><td>'+(g.kind==='sling'?'พีสลิงปูน (อัน)':'พาเลทเปล่าเซรามิก (ตัว)')+'</td><td class="num">'+nf(+g.qty||0)+'</td><td class="wrapc">'+esc(g.note||'')+'</td><td>'+esc(g.by||'–')+'</td><td>'+fmtTs(g.at)+'</td>'+(adm?'<td class="actions"><button class="btn sm danger" data-act="hdel" data-col="gearOut" data-id="'+g.id+'">ลบ</button></td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(adm?7:6)+'" class="empty">ยังไม่มีการส่งคืนโรงงาน</td></tr>')+'</tbody></table></div>'+gp.pager}
+      (gs.length?gp.view.map(function(g){return '<tr><td>'+fmtDate(g.date)+'</td><td>'+'พาเลทเปล่าเซรามิก (ตัว)'+'</td><td class="num">'+nf(+g.qty||0)+'</td><td class="wrapc">'+esc(g.note||'')+'</td><td>'+esc(g.by||'–')+'</td><td>'+fmtTs(g.at)+'</td>'+(adm?'<td class="actions"><button class="btn sm danger" data-act="hdel" data-col="gearOut" data-id="'+g.id+'">ลบ</button></td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(adm?7:6)+'" class="empty">ยังไม่มีการส่งคืนโรงงาน</td></tr>')+'</tbody></table></div>'+gp.pager}
   function gearForm(){
     openModal('บันทึกส่งคืนโรงงาน',fld('วันที่ส่งคืน','date',{type:'date',value:todayISO(),req:1})+
-      selFld('รายการที่ส่งคืน','kind','<option value="pallet">พาเลทเปล่าเซรามิก</option><option value="sling">พีสลิงปูน</option>',{req:1})+
-      fld('จำนวน','qty',{type:'number',min:1,step:1,req:1,full:1})+
+      fld('จำนวนพาเลทเปล่าเซรามิก (ตัว)','qty',{type:'number',min:1,step:1,req:1,full:1})+
       '<div class="f full"><span>หมายเหตุ</span><input name="note" id="f_note" autocomplete="off"></div><p class="hint full" id="ghint"></p>',
-      {init:function(f){function left(){var t=gearTotals();return f.elements.kind.value==='sling'?{n:t.slLeft,u:'อัน',nm:'พีสลิงปูน'}:{n:t.left,u:'ตัว',nm:'พาเลทเปล่าเซรามิก'}}
-        function hint(){var l=left();$('#ghint',f).textContent=l.nm+'คงเหลือรอส่งคืนโรงงาน '+nf(l.n)+' '+l.u}
-        f.elements.kind.addEventListener('change',hint);hint()},
-       onSubmit:function(f){var e=f.elements;var v=String(e.qty.value).trim();var sl=e.kind.value==='sling';var t=gearTotals();var lf=sl?t.slLeft:t.left,u=sl?'อัน':'ตัว',nm=sl?'พีสลิงปูน':'พาเลทเปล่าเซรามิก';
+      {init:function(f){$('#ghint',f).textContent='พาเลทเปล่าเซรามิกคงเหลือรอส่งคืนโรงงาน '+nf(gearTotals().left)+' ตัว'},
+       onSubmit:function(f){var e=f.elements;var v=String(e.qty.value).trim();var lf=gearTotals().left,u='ตัว',nm='พาเลทเปล่าเซรามิก';
         if(!e.date.value)return 'เลือกวันที่ส่งคืน';if(!/^\d+$/.test(v)||+v<1)return 'ระบุจำนวนเป็นเลขจำนวนเต็มตั้งแต่ 1';
         if(+v>lf)return 'จำนวนที่ส่งคืนเกิน'+nm+'คงเหลือ ('+nf(lf)+' '+u+')';
-        return db.collection('gearOut').add({kind:sl?'sling':'pallet',date:e.date.value,qty:parseInt(v,10),note:e.note.value.trim(),by:user.name,byId:user.id,at:new Date().toISOString()})}})}
+        return db.collection('gearOut').add({kind:'pallet',date:e.date.value,qty:parseInt(v,10),note:e.note.value.trim(),by:user.name,byId:user.id,at:new Date().toISOString()})}})}
   function itemOpts(){return stockItems(stockMoves()).map(function(i){return '<option value="'+esc(i.key)+'">'+esc(keyFull(i.key))+'</option>'}).join('')}
   function openForm(){
     openModal('ตั้งต้นยอดยกมา',selFld('สินค้า / ประเภท','skey',itemOpts(),{full:1,req:1})+fld('ยอดยกมา ณ วันที่ (นับตั้งแต่ต้นวัน)','date',{type:'date',value:todayISO(),req:1})+fld('จำนวน (ตัน)','qty',{type:'number',step:'0.01',min:0,req:1})+
