@@ -2852,8 +2852,8 @@ function vSetLogins(host){
   var EV={login:['เข้าสู่ระบบ','ok'],logout:['ออกจากระบบ','off'],fail:['เข้าไม่สำเร็จ','bad']};
   host.innerHTML='<div class="vhead"><div><h1>ประวัติการเข้าระบบ</h1><p class="muted small">บันทึกการเข้า ออกจากระบบ และการกรอกรหัสผ่านไม่ถูกต้อง เวลาอ้างอิงจากเซิร์ฟเวอร์ เห็นได้เฉพาะ Admin</p></div>'+
     '</div>'+
-    '<div class="panel pad" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">สรุปการทำงานของผู้ใช้</h3><button class="btn ghost" data-act="csv2" type="button">ส่งออก CSV</button></div>'+
-    '<p class="muted small" style="margin:6px 0 10px">จำนวนรายการที่แต่ละคนบันทึก แก้ไข และดำเนินการในช่วงเวลาที่เลือก (นับตามวันเวลาที่ทำรายการ ไม่รวมรายการที่ระบบทำให้อัตโนมัติสำหรับรถขนส่งอื่น)</p>'+
+    '<div class="panel pad" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">สรุปการทำงานและการเข้าระบบของผู้ใช้</h3><button class="btn ghost" data-act="csv2" type="button">ส่งออก CSV</button></div>'+
+    '<p class="muted small" style="margin:6px 0 10px">จำนวนครั้งที่เข้าระบบ และจำนวนรายการที่แต่ละคนบันทึก แก้ไข และดำเนินการในช่วงเวลาที่เลือก (เลือกผู้ใช้แล้ว ตารางประวัติเข้า-ออกระบบด้านล่างจะแสดงเฉพาะคนนั้นด้วย) (นับตามวันเวลาที่ทำรายการ ไม่รวมรายการที่ระบบทำให้อัตโนมัติสำหรับรถขนส่งอื่น)</p>'+
     '<div class="filters"><label>ผู้ใช้งาน<select id="au"></select></label><label>ตั้งแต่วันที่<input type="date" id="afrom"></label><label>ถึงวันที่<input type="date" id="ato"></label></div>'+
     '<div id="abody"></div></div>'+
     '<div class="vhead" style="margin-bottom:8px"><div><h3 style="margin:0">ประวัติการเข้า-ออกระบบ</h3></div><div class="actions"><button class="btn ghost" data-act="csv" type="button">ส่งออก CSV</button></div></div>'+
@@ -2864,6 +2864,7 @@ function vSetLogins(host){
   function dayOf(r){var d=new Date(at(r));if(isNaN(d.getTime()))return '';var p=new Date(d.getTime()+7*3600*1000).toISOString();return p.slice(0,10)}
   function rows(){var q=(st.q||'').trim().toLowerCase();
     return S.loginLog.filter(function(r){
+      if(ac.u!=='all'&&r.userId!==ac.u)return false;
       if(st.ev!=='all'&&r.event!==st.ev)return false;var d=dayOf(r);if(st.from&&d<st.from)return false;if(st.to&&d>st.to)return false;
       if(!q)return true;return [r.name,r.username,r.device,ROLE[r.role]||r.role].join(' ').toLowerCase().indexOf(q)>=0})
       .sort(function(a,b){return at(b)<at(a)?-1:at(b)>at(a)?1:0})}
@@ -2872,9 +2873,10 @@ function vSetLogins(host){
   var ACOLS=[['rcv','บันทึกรับเข้า'],['dsp','บันทึกจ่ายออก'],['edt','แก้ไขรายการ'],['crs','บันทึก CRS'],['ret','รับคืนเอกสาร'],['inv','บันทึก Invoice'],['apv','อนุมัติ']];
   function activity(){
     var a=ac.from,b=ac.to,m={};
-    function row(id,name){if(!m[id])m[id]={id:id,name:name||'',rcv:0,dsp:0,edt:0,crs:0,ret:0,inv:0,apv:0};if(name&&!m[id].name)m[id].name=name;return m[id]}
+    function row(id,name){if(!m[id])m[id]={id:id,name:name||'',lgn:0,last:'',rcv:0,dsp:0,edt:0,crs:0,ret:0,inv:0,apv:0};if(name&&!m[id].name)m[id].name=name;return m[id]}
     function inr(iso){var d=bkk(iso);return !!d&&(!a||d>=a)&&(!b||d<=b)}
     S.staff.forEach(function(u){row(u.id,u.name)});
+    S.loginLog.forEach(function(r){if(r.event!=='login'||!r.userId||!inr(at(r)))return;var o=row(r.userId,r.name);o.lgn++;if(at(r)>o.last)o.last=at(r)});
     S.receipts.forEach(function(r){if(r.recordedById&&inr(r.recordedAt))row(r.recordedById,r.recordedByName).rcv++;(r.editLog||[]).forEach(function(e){if(e.byId&&inr(e.at))row(e.byId,e.by).edt++})});
     S.dispatches.forEach(function(r){if(r.recordedById&&inr(r.recordedAt))row(r.recordedById,r.recordedByName).dsp++;(r.editLog||[]).forEach(function(e){if(e.byId&&inr(e.at))row(e.byId,e.by).edt++});
       if(r.otherCarrier)return;
@@ -2888,11 +2890,11 @@ function vSetLogins(host){
   function updateA(){
     $('#au').innerHTML='<option value="all">ทุกคน</option>'+S.staff.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'th')}).map(function(u){return '<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>'}).join('');
     $('#au').value=ac.u;$('#afrom').value=ac.from;$('#ato').value=ac.to;
-    curA=activity();var T={tot:0};ACOLS.forEach(function(c){T[c[0]]=0});curA.forEach(function(o){ACOLS.forEach(function(c){T[c[0]]+=o[c[0]]});T.tot+=o.tot});
-    var h='<div class="tablewrap"><table><thead><tr><th>ผู้ใช้งาน</th>'+ACOLS.map(function(c){return '<th class="num">'+c[1]+'</th>'}).join('')+'<th class="num">รวม</th></tr></thead><tbody>';
-    if(!curA.length)h+='<tr><td colspan="'+(ACOLS.length+2)+'"><div class="empty">ไม่มีข้อมูลผู้ใช้</div></td></tr>';
-    curA.forEach(function(o){h+='<tr'+(o.tot?'':' class="inact"')+'><td><b>'+esc(o.name||'–')+'</b></td>'+ACOLS.map(function(c){return '<td class="num">'+(o[c[0]]?nf(o[c[0]]):'–')+'</td>'}).join('')+'<td class="num"><b>'+nf(o.tot)+'</b></td></tr>'});
-    h+='</tbody>'+(curA.length>1?'<tfoot><tr><td>รวมทั้งหมด</td>'+ACOLS.map(function(c){return '<td class="num">'+nf(T[c[0]])+'</td>'}).join('')+'<td class="num">'+nf(T.tot)+'</td></tr></tfoot>':'')+'</table></div>';
+    curA=activity();var T={tot:0,lgn:0};ACOLS.forEach(function(c){T[c[0]]=0});curA.forEach(function(o){T.lgn+=o.lgn;ACOLS.forEach(function(c){T[c[0]]+=o[c[0]]});T.tot+=o.tot});
+    var h='<div class="tablewrap"><table><thead><tr><th>ผู้ใช้งาน</th><th class="num">เข้าสู่ระบบ (ครั้ง)</th><th>เข้าระบบล่าสุด</th>'+ACOLS.map(function(c){return '<th class="num">'+c[1]+'</th>'}).join('')+'<th class="num">รวม</th></tr></thead><tbody>';
+    if(!curA.length)h+='<tr><td colspan="'+(ACOLS.length+4)+'"><div class="empty">ไม่มีข้อมูลผู้ใช้</div></td></tr>';
+    curA.forEach(function(o){h+='<tr'+(o.tot?'':' class="inact"')+'><td><b>'+esc(o.name||'–')+'</b></td><td class="num">'+(o.lgn?nf(o.lgn):'–')+'</td><td class="nw">'+(o.last?esc(fmtDate(bkk(o.last)))+'<span class="sub nw">'+esc(fmtTs(o.last).replace(/^[^ ]+ /,''))+'</span>':'–')+'</td>'+ACOLS.map(function(c){return '<td class="num">'+(o[c[0]]?nf(o[c[0]]):'–')+'</td>'}).join('')+'<td class="num"><b>'+nf(o.tot)+'</b></td></tr>'});
+    h+='</tbody>'+(curA.length>1?'<tfoot><tr><td>รวมทั้งหมด</td><td class="num">'+nf(T.lgn)+'</td><td></td>'+ACOLS.map(function(c){return '<td class="num">'+nf(T[c[0]])+'</td>'}).join('')+'<td class="num">'+nf(T.tot)+'</td></tr></tfoot>':'')+'</table></div>';
     $('#abody').innerHTML=h}
   function update(){
     updateA();
@@ -2908,9 +2910,9 @@ function vSetLogins(host){
     $('#vbody').innerHTML='<p class="muted small" style="margin:0 0 8px">วันนี้เข้าสู่ระบบ '+nf(tl)+' ครั้ง · เข้าไม่สำเร็จ '+nf(tf)+' ครั้ง · ทั้งหมดที่เก็บไว้ '+nf(S.loginLog.length)+' รายการ (ลบรายการเก่าได้ที่ ตั้งค่าอื่นๆ)</p>'+
       '<div class="panel">'+tbl(cols,cur,{pg:'lg',empty:'ยังไม่มีประวัติการเข้าระบบตามเงื่อนไขนี้'})+'</div>'}
   return {update:update,
-    change:function(t){if(t.id==='au'){ac.u=t.value;updateA()}else if(t.id==='afrom'){ac.from=t.value;updateA()}else if(t.id==='ato'){ac.to=t.value;updateA()}else if(t.id==='lgev'){st.ev=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='lgfrom'){st.from=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='lgto'){st.to=t.value;F.pg&&(F.pg.lg=1);update()}},
+    change:function(t){if(t.id==='au'){ac.u=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='afrom'){ac.from=t.value;updateA()}else if(t.id==='ato'){ac.to=t.value;updateA()}else if(t.id==='lgev'){st.ev=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='lgfrom'){st.from=t.value;F.pg&&(F.pg.lg=1);update()}else if(t.id==='lgto'){st.to=t.value;F.pg&&(F.pg.lg=1);update()}},
     input:function(t){if(t.id==='lgq'){st.q=t.value;F.pg&&(F.pg.lg=1);update()}},
-    act:function(a){if(a==='csv2'){saveCsv('สรุปการทำงานของผู้ใช้.csv',[['ผู้ใช้งาน'].concat(ACOLS.map(function(c){return c[1]}),['รวม'])].concat(curA.map(function(o){return [o.name].concat(ACOLS.map(function(c){return o[c[0]]}),[o.tot])})));return}
+    act:function(a){if(a==='csv2'){saveCsv('สรุปการทำงานของผู้ใช้.csv',[['ผู้ใช้งาน','เข้าสู่ระบบ (ครั้ง)','เข้าระบบล่าสุด'].concat(ACOLS.map(function(c){return c[1]}),['รวม'])].concat(curA.map(function(o){return [o.name,o.lgn,o.last?fmtTs(o.last):''].concat(ACOLS.map(function(c){return o[c[0]]}),[o.tot])})));return}
       if(a==='csv'){var l=cur.map(function(r){var e=EV[r.event]||[r.event||''];return [fmtDate(dayOf(r)),fmtTs(at(r)),r.name||'',r.username||'',ROLE[r.role]||r.role||'',e[0],r.device||'']});
       saveCsv('ประวัติการเข้าระบบ.csv',[['วันที่','วัน-เวลา','ชื่อ','ชื่อผู้ใช้','สิทธิ์','เหตุการณ์','อุปกรณ์']].concat(l))}}};
 }
