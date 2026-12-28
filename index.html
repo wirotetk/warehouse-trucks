@@ -206,6 +206,7 @@ input.csin{color:#0b5d2a;font-weight:700}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 .pager label{display:flex;gap:6px;align-items:center}
 .pager select{min-height:32px;padding:2px 8px}
+.pgr{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;margin-left:auto}
 @media (max-width:860px){
   .app{grid-template-columns:minmax(0,1fr)}
   .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px;padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -690,7 +691,7 @@ root.addEventListener('click',function(e){
   else if(a==='chpw')changePw()
   else if(viewApi&&viewApi.act)viewApi.act(a,t)
 });
-root.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.pg){F.pg=F.pg||{};F.pg[t.dataset.pg]=+t.value;if(viewApi&&viewApi.update)viewApi.update();return}if(t.id&&t.type!=='checkbox')F.pg={};if(viewApi&&viewApi.change)viewApi.change(t)});
+root.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.pgsize){PG=+t.value||5;F.pg={};if(viewApi&&viewApi.update)viewApi.update();return}if(t.dataset&&t.dataset.pg){F.pg=F.pg||{};F.pg[t.dataset.pg]=+t.value;if(viewApi&&viewApi.update)viewApi.update();return}if(t.id&&t.type!=='checkbox')F.pg={};if(viewApi&&viewApi.change)viewApi.change(t)});
 root.addEventListener('input',function(e){if(e.target.id)F.pg={};if(viewApi&&viewApi.input)viewApi.input(e.target)});
 root.addEventListener('keydown',function(e){var t=e.target;if(e.key==='Enter'&&t.dataset&&t.dataset.enter&&viewApi&&viewApi.act){e.preventDefault();viewApi.act(t.dataset.enter,t)}});
 function go(v,keep){
@@ -809,12 +810,14 @@ function stamp(){return {recordedById:user.id,recordedByName:user.name,recordedA
 
 /* ---------- shared list pieces ---------- */
 var PG=5,pgAll=false;
-/* at most 10 rows per page, with a dropdown to pick the page */
-function paged(key,rows){var total=rows.length,pages=Math.max(1,Math.ceil(total/PG));
-  if(pgAll||total<=PG)return {view:rows,pager:''};
+/* rows per page: 5 by default, switchable to 10/20/50/100 from the pager (bottom right) */
+function paged(key,rows){var total=rows.length;
+  if(pgAll||total<=5)return {view:rows,pager:''};
+  var pages=Math.max(1,Math.ceil(total/PG));
   F.pg=F.pg||{};var cp=Math.min(Math.max(1,F.pg[key]||1),pages);F.pg[key]=cp;var a=(cp-1)*PG;
   var opts='';for(var i=1;i<=pages;i++)opts+='<option value="'+i+'"'+(i===cp?' selected':'')+'>หน้า '+i+'</option>';
-  return {view:rows.slice(a,a+PG),pager:'<div class="pager"><span>แสดง '+(a+1)+'–'+Math.min(a+PG,total)+' จาก '+total+' รายการ</span><label>ไปที่<select data-pg="'+key+'" aria-label="เลือกหน้า">'+opts+'</select><span>จาก '+pages+' หน้า</span></label></div>'}}
+  var sz=[5,10,20,50,100].map(function(n){return '<option value="'+n+'"'+(n===PG?' selected':'')+'>'+n+'</option>'}).join('');
+  return {view:rows.slice(a,a+PG),pager:'<div class="pager"><span>แสดง '+(a+1)+'–'+Math.min(a+PG,total)+' จาก '+total+' รายการ</span><span class="pgr"><label>แสดงหน้าละ<select data-pgsize="1" aria-label="จำนวนรายการต่อหน้า">'+sz+'</select>รายการ</label><label>ไปที่<select data-pg="'+key+'" aria-label="เลือกหน้า">'+opts+'</select><span>จาก '+pages+' หน้า</span></label></span></div>'}}
 function tbl(cols,rows,o){o=o||{};
   if(rows.length)cols=cols.filter(function(c){if(!c.h)return true;return rows.some(function(r){var f=String(c.f(r));if(/<(input|select|textarea|button|img)\b/i.test(f))return true;var t=f.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim();return t!==''&&t!=='–'&&t!=='-'})});
   var foot=typeof o.foot==='function'?o.foot(cols):o.foot;
