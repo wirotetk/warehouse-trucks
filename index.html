@@ -752,7 +752,7 @@ function askSure(msg,yes,no){return new Promise(function(res){
   m.querySelector('[data-no]').focus()})}
 /* edit history: every edit of a receipt / dispatch is appended to rec.editLog as {n,by,byId,at,changes:[{f,from,to}]} */
 var EDIT_FLD={
-  receipts:[['date','วันที่รับเข้า','d'],['time','เวลา','t'],['docNo','Shipment'],['motherPlate','ทะเบียนหัว'],['trailerPlate','ทะเบียนหาง'],['productName','สินค้า'],['source','รับสินค้าจาก'],['items','ประเภทปูน','i'],['weight','น้ำหนักรวม (ตัน)','n'],['remark','หมายเหตุ']],
+  receipts:[['date','วันที่รับเข้า','d'],['time','เวลา','t'],['docNo','Shipment'],['motherPlate','ทะเบียนหัว'],['trailerPlate','ทะเบียนหาง'],['driver','พนักงานขับรถ'],['productName','สินค้า'],['source','รับสินค้าจาก'],['items','ประเภทปูน','i'],['weight','น้ำหนักรวม (ตัน)','n'],['remark','หมายเหตุ']],
   dispatches:[['date','วันที่จ่าย','d'],['time','เวลา','t'],['plate','รถร่วม'],['transportDoc','Shipment'],['dispatchDoc','ใบจ่ายสินค้า'],['productName','สินค้า'],['route','ต้นทาง-ปลายทาง'],['customer','ในนามลูกค้า'],['items','ประเภทปูน','i'],['weight','น้ำหนักรวม (ตัน)','n'],['rate','อัตรา (บาท/ตัน)','n'],['freight','ค่าขนส่ง (บาท)','n'],['remark','หมายเหตุ']]};
 function editShow(v,k){if(v==null||v==='')return '–';if(k==='d')return fmtDate(v);if(k==='n')return nf(v);if(k==='t')return String(v).replace(':','.');return String(v)}
 function editVal(src,key,k){var v=k==='i'?itemsText(src):key==='productName'?(src.productName||(src.product?pOf(src.product,src.productName).name:'')):key==='source'&&!src.source&&src.product!=='cement'?'':src[key];if(k==='n')return v===''||v==null?'':String(Math.round((+v||0)*1000)/1000);if(k==='t')return String(v==null?'':v).replace(':','.');return v==null?'':String(v).trim()}
@@ -880,12 +880,13 @@ function vReceipts(host){
     return sortRecs(S.receipts).filter(function(r){
       if(!inPeriod(r.date,F.rm))return false;
       if(F.rp!=='all'&&r.product!==F.rp)return false;
-      if(F.rq){var h=[fmtDate(r.date),r.motherPlate,r.trailerPlate,r.docNo,r.source,r.remark,itemsText(r),pName(r),r.recordedByName].join(' ').toLowerCase();if(h.indexOf(F.rq.toLowerCase())<0)return false}
+      if(F.rq){var h=[fmtDate(r.date),r.motherPlate,r.trailerPlate,r.driver,r.docNo,r.source,r.remark,itemsText(r),pName(r),r.recordedByName].join(' ').toLowerCase();if(h.indexOf(F.rq.toLowerCase())<0)return false}
       return true})}
   var cols=[
     {h:'วันที่รับเข้า',f:function(r){return fmtDT(r.date,r.time)+'<span class="sub">'+esc(r.recordedByName||'–')+'</span>'}},
     {h:'Shipment',f:function(r){return '<b>'+esc(r.docNo||'–')+'</b>'}},
     {h:'ทะเบียนรถ',f:function(r){return '<b>'+esc(r.motherPlate)+'</b>'+(r.trailerPlate?'<span class="sub docind">'+esc(r.trailerPlate)+'</span>':'')}},
+    {h:'พนักงานขับรถ',f:function(r){return esc(r.driver||'')}},
     {h:'สินค้า',f:prodCell},
     {h:'น้ำหนัก',k:'w',num:1,f:function(r){return nf(W(r,'in'))}},
     {h:'รับสินค้าจาก',f:function(r){return esc(r.source||'–')}},
@@ -903,7 +904,7 @@ function vReceipts(host){
     rec=rec||{};
     var body=fld('วันที่รับเข้า','date',{type:'date',value:rec.date||todayISO(),req:1}).replace('type="date"','type="date" max="'+todayISO()+'"')+fld('เวลา (24 ชม.) เช่น 13.15','time',{value:rec.id?String(rec.time||'').replace(':','.'):nowTime(),ph:'13.15'})+
       fld('Shipment','docNo',{value:rec.docNo,full:1,req:1})+
-      fld('ทะเบียนหัว','motherPlate',{value:rec.motherPlate,req:1})+fld('ทะเบียนหาง','trailerPlate',{value:rec.trailerPlate})+
+      fld('ทะเบียนหัว','motherPlate',{value:rec.motherPlate,req:1})+fld('ทะเบียนหาง','trailerPlate',{value:rec.trailerPlate})+fld('พนักงานขับรถ (พิมพ์ชื่อ)','driver',{value:rec.driver,full:1})+
       productRadio(rec.product||'cement',rec.productName)+
       '<div class="contents" data-for="cement">'+itemsEditor(legacyItems(rec),rec.weight)+'</div>'+
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:rec.product&&rec.product!=='cement'?rec.weight:(rec.id?'':RCV_MIN),req:1})+'<span class="hint full" id="ohint"></span></div>'+
@@ -927,7 +928,7 @@ function vReceipts(host){
         var sure=tw>RCV_MAX?askSure('เที่ยวนี้รับสินค้าเข้าจำนวน '+nf(tw)+' ตัน ถูกต้องหรือไม่?','ถูกต้อง บันทึก','ไม่ถูกต้อง กลับไปแก้ไข'):Promise.resolve(true);
         return sure.then(function(ok){if(!ok)return {focus:'f_docNo'};return save()});
         function save(){
-        var o=Object.assign({date:e.date.value,time:tm,docNo:e.docNo.value.trim(),motherPlate:e.motherPlate.value.trim(),trailerPlate:e.trailerPlate.value.trim(),product:prod,productName:pOf(prod,rec.productName).name,source:prod==='cement'?e.source.value:'',remark:e.remark.value.trim()},wt);
+        var o=Object.assign({date:e.date.value,time:tm,docNo:e.docNo.value.trim(),motherPlate:e.motherPlate.value.trim(),trailerPlate:e.trailerPlate.value.trim(),driver:e.driver.value.trim(),product:prod,productName:pOf(prod,rec.productName).name,source:prod==='cement'?e.source.value:'',remark:e.remark.value.trim()},wt);
         return rec.id?db.doc('receipts/'+rec.id).update(withEditLog('receipts',rec,o)):db.collection('receipts').add(Object.assign(o,stamp()));
         }
       }});
@@ -1293,9 +1294,9 @@ function vApprove(host){
 /* ---------- import receipts / dispatches from Excel (.xlsx) or CSV (admin only) ---------- */
 var IMP={
   receipts:{coll:'receipts',title:'นำเข้ารายการรับสินค้าเข้า',dir:'in',
-    head:['วันที่รับเข้า','เวลา','Shipment','ทะเบียนหัว','ทะเบียนหาง','สินค้า','ประเภทปูนและตัน','น้ำหนัก (ตัน)','รับสินค้าจาก','หมายเหตุ'],
-    example:['ตัวอย่าง (ลบแถวนี้) 18/12/69','13.15','TR-0001','70-1234 กท','71-5678 กท','ปูนซีเมนต์ถุง','ปูนทั่วไป 20 ตัน; ปูนก่อ 10 ตัน','30','โรงงานแก่งคอย',''],
-    example2:['ตัวอย่าง (ลบแถวนี้) 18/12/69','14.00','TR-0002','72-9012 กท','','เซรามิก','','','','']},
+    head:['วันที่รับเข้า','เวลา','Shipment','ทะเบียนหัว','ทะเบียนหาง','พนักงานขับรถ','สินค้า','ประเภทปูนและตัน','น้ำหนัก (ตัน)','รับสินค้าจาก','หมายเหตุ'],
+    example:['ตัวอย่าง (ลบแถวนี้) 18/12/69','13.15','TR-0001','70-1234 กท','71-5678 กท','สมชาย ใจดี','ปูนซีเมนต์ถุง','ปูนทั่วไป 20 ตัน; ปูนก่อ 10 ตัน','30','โรงงานแก่งคอย',''],
+    example2:['ตัวอย่าง (ลบแถวนี้) 18/12/69','14.00','TR-0002','72-9012 กท','','','เซรามิก','','','','']},
   dispatches:{coll:'dispatches',title:'นำเข้ารายการจ่ายสินค้าออก',dir:'out',
     head:['วันที่จ่าย','เวลา','รถร่วม','สินค้า','ประเภทปูนและตัน','น้ำหนัก (ตัน)','อัตรา (บาท/ตัน)','ค่าขนส่ง (บาท/เที่ยว)','ต้นทาง-ปลายทาง','Shipment','ใบจ่ายสินค้า','ในนามลูกค้า','หมายเหตุ','เลขที่ CRS','รับคืนเอกสาร','อนุมัติ'],
     example:['ตัวอย่าง (ลบแถวนี้) 18/12/69','09.30','70-1234 ชม','ปูนซีเมนต์ถุง','ปูนทั่วไป 6 ตัน; ปูนก่อ 4 ตัน','','121.5','1210','(ชื่อเส้นทางในระบบ)','TR-0001','D-0001','(ชื่อลูกค้าในระบบ)','','',' ',' '],
@@ -1303,7 +1304,7 @@ var IMP={
 /* header aliases: normalised header text (no spaces, no brackets, lower case) -> field */
 var IMP_ALIAS={
   date:['วันที่รับเข้า','วันที่จ่าย','วันที่จ่ายสินค้า','วันที่รับ','วันที่'],time:['เวลา'],
-  docNo:['shipment','เลขshipment','เอกสารขนส่ง','เลขที่เอกสารขนส่ง'],mother:['ทะเบียนหัว','ทะเบียนตัวแม่'],trailer:['ทะเบียนหาง','ทะเบียนตัวลูก'],
+  docNo:['shipment','เลขshipment','เอกสารขนส่ง','เลขที่เอกสารขนส่ง'],mother:['ทะเบียนหัว','ทะเบียนตัวแม่'],trailer:['ทะเบียนหาง','ทะเบียนตัวลูก'],driverR:['พนักงานขับรถ','ชื่อพนักงานขับรถ','คนขับ','ชื่อคนขับ'],
   product:['สินค้า','ชนิดสินค้า'],detail:['ประเภทปูนและตัน','รายละเอียดปูน','ประเภทปูน'],weight:['น้ำหนัก','น้ำหนักตัน'],source:['รับสินค้าจาก'],remark:['หมายเหตุ'],
   truck:['รถร่วม','ทะเบียนรถร่วม','ทะเบียน'],route:['ต้นทาง-ปลายทาง','ต้นทางปลายทาง','เส้นทาง'],rate:['อัตรา','อัตราค่าขนส่ง'],freight:['ค่าขนส่ง','ค่าขนส่งเที่ยวนี้'],
   tdoc:['shipment','เลขshipment','เอกสารขนส่ง','เลขที่เอกสารขนส่ง'],ddoc:['ใบจ่ายสินค้า','เลขใบจ่ายสินค้า','เอกสารใบจ่าย','เลขที่ใบจ่าย'],customer:['ในนามลูกค้า','ลูกค้า'],
@@ -1428,7 +1429,7 @@ function impRow(kind,c,line){
   if(weightPart){rec.items=weightPart.items;rec.types=weightPart.types;rec.weight=weightPart.weight}
   if(!isR&&weightPart&&weightPart.weight>MAX_OUT+0.0001)errs.push('น้ำหนักรวม '+nf(weightPart.weight)+' ตัน เกิน '+MAX_OUT+' ตัน ต่อเที่ยว (รถร่วม 1 คัน)');
   if(isR){
-    rec.docNo=impPlain(c.docNo);rec.motherPlate=impPlain(c.mother);rec.trailerPlate=impPlain(c.trailer);
+    rec.docNo=impPlain(c.docNo);rec.motherPlate=impPlain(c.mother);rec.trailerPlate=impPlain(c.trailer);rec.driver=impPlain(c.driverR);
     if(!rec.motherPlate)errs.push('ไม่มีทะเบียนหัว');
     if(prod&&prod.key==='cement'){var sn=[DEFAULT_SOURCE].concat(S.sources.map(function(x){return x.name}));var st=impPlain(c.source);
       if(!st)rec.source=DEFAULT_SOURCE;else{var hit=sn.filter(function(n){return impKey(n)===impKey(st)})[0];if(hit)rec.source=hit;else{errs.push('ไม่พบแหล่งรับสินค้า “'+st+'” (เพิ่มได้ที่ตั้งค่า > รับสินค้าจาก)');rec.source=st}}}
@@ -1556,7 +1557,7 @@ function importDialog(kind){
       return next().then(function(){return null})}});
   return f}
 /* backup rows (same columns the importer reads back) */
-function bkRcv(list){return [['วันที่รับเข้า','เวลา','Shipment','ทะเบียนหัว','ทะเบียนหาง','สินค้า','ประเภทปูนและตัน','น้ำหนัก(ตัน)','รับสินค้าจาก','หมายเหตุ','ผู้บันทึก','วันที่ในระบบ']].concat(list.map(function(r){return [r.date,r.time,r.docNo,r.motherPlate,r.trailerPlate,pName(r),itemsText(r),W(r,'in'),r.source,r.remark,r.recordedByName,r.recordedAt]}))}
+function bkRcv(list){return [['วันที่รับเข้า','เวลา','Shipment','ทะเบียนหัว','ทะเบียนหาง','พนักงานขับรถ','สินค้า','ประเภทปูนและตัน','น้ำหนัก(ตัน)','รับสินค้าจาก','หมายเหตุ','ผู้บันทึก','วันที่ในระบบ']].concat(list.map(function(r){return [r.date,r.time,r.docNo,r.motherPlate,r.trailerPlate,r.driver,pName(r),itemsText(r),W(r,'in'),r.source,r.remark,r.recordedByName,r.recordedAt]}))}
 function bkDisp(list){return [['วันที่จ่าย','เวลา','รถร่วม','คนขับ','ต้นทาง-ปลายทาง','สินค้า','ประเภทปูนและตัน','น้ำหนัก(ตัน)','อัตรา(บาท/ตัน)','ค่าขนส่ง','Shipment','ใบจ่ายสินค้า','รับคืนเอกสาร','ผู้รับคืน','เลขที่ CRS','วันที่ CRS','เวลา CRS','ผู้บันทึก CRS','CRS ในระบบ','อนุมัติ','ผู้อนุมัติ','เวลาอนุมัติ','ในนามลูกค้า','หมายเหตุ','ผู้บันทึก','วันที่ในระบบ','เลข Invoice','เวลาบันทึก Invoice','ผู้บันทึก Invoice']].concat(list.map(function(r){return [r.date,r.time,r.plate,r.driver,r.route,pName(r),itemsText(r),W(r,'out'),r.rate,r.freight,r.transportDoc,r.dispatchDoc,isRet(r)?retWhen(r):'',isRet(r)?retBy(r):'',r.csDoc,r.csDate,r.csTime,r.csByName,r.csAt,r.approved?'ใช่':'ไม่',r.approvedByName,r.approvedAt,r.customer,r.remark,r.recordedByName,r.recordedAt,r.invoiceNo,r.invoiceAt,r.invoiceByName]}))}
 /* ---------- settings page: import old data + delete by date range (admin) ---------- */
 function inRange(d,a,b){return !!d&&d>=a&&d<=b}
@@ -1806,7 +1807,7 @@ function vRep(host,kind){
   var K=kind==='receipts';var dir=K?'in':'out';var key='rep_'+kind;
   F[key]=F[key]||{mode:'day',date:todayISO(),month:'latest'};var st=F[key];var cur=null;
   function L(){return K?S.receipts:S.dispatches}
-  function mq(x){var q=(st.q||'').trim().toLowerCase();if(!q)return true;var h=(K?[fmtDate(x.date),x.motherPlate,x.trailerPlate,x.docNo,x.source,x.remark,itemsText(x),pName(x),x.recordedByName]:[fmtDate(x.date),x.plate,x.driver,x.transportDoc,x.dispatchDoc,x.csDoc,x.route,x.customer,x.remark,itemsText(x),pName(x),x.recordedByName]).join(' ').toLowerCase();return h.indexOf(q)>=0}
+  function mq(x){var q=(st.q||'').trim().toLowerCase();if(!q)return true;var h=(K?[fmtDate(x.date),x.motherPlate,x.trailerPlate,x.driver,x.docNo,x.source,x.remark,itemsText(x),pName(x),x.recordedByName]:[fmtDate(x.date),x.plate,x.driver,x.transportDoc,x.dispatchDoc,x.csDoc,x.route,x.customer,x.remark,itemsText(x),pName(x),x.recordedByName]).join(' ').toLowerCase();return h.indexOf(q)>=0}
   function month(){return st.month==='latest'?monthsOf(L())[0]:st.month}
   host.innerHTML='<div class="vhead"><div><h1>'+(K?'รายงานรับสินค้าเข้า':'รายงานจ่ายสินค้าออก')+'</h1><p class="muted small">'+(K?'รายการรับเข้าคลัง สรุปจำนวนเที่ยวและน้ำหนักแยกตามสินค้า':'รายการจ่ายออกคลัง สรุปจำนวนเที่ยว น้ำหนัก และค่าขนส่งแยกตามสินค้า')+'</p></div><div class="opts"><button class="btn ghost" data-act="print">พิมพ์</button><button class="btn ghost" data-act="pdf">สร้างไฟล์ PDF</button><button class="btn ghost" data-act="csv">ส่งออก CSV</button></div></div>'+
   '<div class="filters"><label>ค้นหา<input id="pq" type="search" placeholder="เอกสาร ทะเบียน วันที่ หมายเหตุ"></label><label>สรุป<select id="pmode"><option value="day">รายวัน</option><option value="month">รายเดือน</option></select></label><label id="lbd">วันที่<input type="date" id="pd"></label><span class="hint fh" id="pdh"></span><label id="lbm">เดือน<select id="pm"></select></label></div><div id="vbody"></div>';
@@ -1816,6 +1817,7 @@ function vRep(host,kind){
     {h:'Shipment',f:function(r){return '<b>'+esc(r.docNo||'–')+'</b>'}},
     {h:'สินค้า',f:prodCell},
     {h:'ทะเบียนรถ',f:function(r){return '<b>'+esc(r.motherPlate||'–')+'</b>'+(r.trailerPlate?'<span class="sub">หาง '+esc(r.trailerPlate)+'</span>':'')}},
+    {h:'พนักงานขับรถ',f:function(r){return esc(r.driver||'')}},
     {h:'น้ำหนัก',k:'w',num:1,f:function(r){return nf(W(r,'in'))}},
     {h:'รับสินค้าจาก',f:function(r){return esc(r.source||'–')}},
     {h:'หมายเหตุ',cls:'wrapc',f:function(r){return esc(r.remark||'')}},
@@ -1831,9 +1833,9 @@ function vRep(host,kind){
     {h:'เลขที่ CRS',f:function(r){return esc(r.csDoc||'–')}},
     {h:'หมายเหตุ',cls:'wrapc',f:function(r){return esc(r.remark||'')}},
     {h:'ผู้บันทึก',f:function(r){return esc(r.recordedByName||'–')}}];
-  var csvHead=K?['วันที่รับเข้า','เวลา','Shipment','สินค้า','ประเภทปูนและตัน','ทะเบียนหัว','ทะเบียนหาง','น้ำหนัก(ตัน)','รับสินค้าจาก','หมายเหตุ','ผู้บันทึก']:
+  var csvHead=K?['วันที่รับเข้า','เวลา','Shipment','สินค้า','ประเภทปูนและตัน','ทะเบียนหัว','ทะเบียนหาง','พนักงานขับรถ','น้ำหนัก(ตัน)','รับสินค้าจาก','หมายเหตุ','ผู้บันทึก']:
     ['วันที่จ่าย','เวลา','รถร่วม','คนขับ','สินค้า','ประเภทปูนและตัน','Shipment','ใบจ่ายสินค้า','ต้นทาง-ปลายทาง','น้ำหนัก(ตัน)','ค่าขนส่ง','เลขที่ CRS','ในนามลูกค้า','หมายเหตุ','ผู้บันทึก'];
-  function csvRow(r){return K?[r.date,r.time,r.docNo,pName(r),itemsText(r),r.motherPlate,r.trailerPlate,W(r,'in'),r.source,r.remark,r.recordedByName]:
+  function csvRow(r){return K?[r.date,r.time,r.docNo,pName(r),itemsText(r),r.motherPlate,r.trailerPlate,r.driver,W(r,'in'),r.source,r.remark,r.recordedByName]:
     [r.date,r.time,r.plate,r.driver,pName(r),itemsText(r),r.transportDoc,r.dispatchDoc,r.route,W(r,'out'),r.freight,r.csDoc,r.customer,r.remark,r.recordedByName]}
   function detail(list){
     var foot=function(cc){var fi=0;while(fi<cc.length&&!cc[fi].k)fi++;
