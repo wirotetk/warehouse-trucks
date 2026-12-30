@@ -268,6 +268,34 @@ input.csin{color:#0b5d2a;font-weight:700}
 :root{--side:#0b2a63;--side-ink:#e8effc;--side-muted:#aebfe0;--side-active:#1b4393}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}}
 :root[data-theme="dark"]{--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}
+
+body.drvmode{overflow-x:hidden;background:var(--bg)}
+.drvapp{min-height:100vh}
+.drvbar{background:var(--side,#0b2a63);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.drvbar .co2{display:block;font-size:.7rem;opacity:.8;margin:0}.drvbar b{font-size:1.05rem}
+.drvbtns{display:flex;gap:8px;flex-wrap:wrap}.drvbtns button{cursor:pointer;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:.85rem}
+.drvapp main{max-width:560px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.drv{display:block;max-width:100%}.drv *{min-width:0;box-sizing:border-box}
+.drv-frame{max-width:420px;border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--bg)}
+.drv-prev{background:var(--accent-soft);border-radius:8px;padding:8px 10px;font-size:.82rem;margin-bottom:10px}
+.drv-who{display:flex;flex-direction:column;margin:0 2px 10px}.drv-who b{font-size:1.5rem;letter-spacing:.02em}.drv-who span{color:var(--muted)}
+.drv-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.drv-card h2{font-size:1.05rem;margin:0 0 10px}.drv-card h2 small{font-weight:400;color:var(--muted)}
+.drv-mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.drv-mnav h2{margin:0;text-align:center;flex:1}
+.drv-nb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);font-size:1.4rem;cursor:pointer;color:var(--ink)}
+.drv-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drv-stat{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;background:var(--surface2);border-left:5px solid var(--cement)}
+.drv-stat.ceramic{border-left-color:#e8860b}.drv-stat span{font-size:.82rem;color:var(--muted)}.drv-stat b{font-size:1.7rem;line-height:1.2}.drv-stat b small{font-size:.8rem;font-weight:400}.drv-stat em{font-style:normal;font-size:.85rem;color:var(--muted)}
+.drv-inc{margin-top:10px;border-radius:12px;padding:12px;background:var(--accent-soft);display:flex;flex-direction:column}.drv-inc span{font-size:.85rem}.drv-inc b{font-size:1.9rem;line-height:1.2}.drv-inc em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.drv-job{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.drv-jh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.drv-jr{font-size:1.05rem;font-weight:600;margin-top:4px;overflow-wrap:anywhere}.drv-jm{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.drv-ok{margin-top:6px;color:var(--ok);font-weight:600;font-size:.9rem}
+.drv-row{border-top:1px solid var(--line);padding:10px 0}.drv-row:first-of-type{border-top:0}.drv-row .ok{color:var(--ok)}.drv-row .warn{color:var(--warn)}
+.drv-empty{margin:4px 0}.drv-msg{margin:8px 0 0;font-size:.9rem;color:var(--ok)}
+.bigbtn{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font-size:1.25rem;font-weight:700;color:#fff;cursor:pointer;margin-top:10px;padding:10px}
+.bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
+.bigbtn:disabled{opacity:.55;cursor:default}
+.drv-conf p{margin:10px 0 0;font-weight:600}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -282,7 +310,7 @@ input.csin{color:#0b5d2a;font-weight:700}
 var MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 var MONTHS_FULL=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 var PRODUCT={cement:'ปูนซีเมนต์ถุง',ceramic:'เซรามิก'};
-var ROLE={admin:'ผู้ดูแลระบบ',bow:'บันทึกข้อมูล',teoy:'บัญชี',fon:'ตรวจสอบและอนุมัติ'};
+var ROLE={admin:'ผู้ดูแลระบบ',bow:'บันทึกข้อมูล',teoy:'บัญชี',fon:'ตรวจสอบและอนุมัติ',truck:'รถร่วม'};
 var SALT='tms1:';
 var $=function(s,e){return (e||document).querySelector(s)};
 var $$=function(s,e){return Array.prototype.slice.call((e||document).querySelectorAll(s))};
@@ -338,7 +366,7 @@ var ACCESS={
   bow:['stats','receipts','dispatch','stock','reports/receipts','reports/dispatch'],
   teoy:['stats','cs','reports/receipts','reports/dispatch'],
   fon:['stats','approve','reports/receipts','reports/dispatch','reports/pay','reports/loadfee','reports/savings','reports/stock','reports/stockmove']};
-function can(v){if(!user)return false;if(user.role==='admin')return !(user.settingsRO&&v==='settings/data');var a=ACCESS[user.role];return !!a&&a.indexOf(v)>=0}
+function can(v){if(!user)return false;if(v==='driver')return user.role==='truck';if(user.role==='truck')return false;if(v==='driverprev')return user.role==='admin';if(user.role==='admin')return !(user.settingsRO&&v==='settings/data');var a=ACCESS[user.role];return !!a&&a.indexOf(v)>=0}
 
 var DEFAULT_SOURCE='โรงงานสระบุรี';
 /* document numbers compare ignoring spaces and case */
@@ -387,16 +415,18 @@ function docStat(r){if(r.otherCarrier)return '<div>'+csNo('-')+'</div><span clas
 function retChip(r){if(r.otherCarrier)return '<span class="chip off">รถขนส่งอื่น</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>';return isRet(r)?'<span class="chip ok">รับคืนเอกสารแล้ว</span><span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'+(gearTxt(r)?'<span class="sub nw">'+esc(gearTxt(r))+'</span>':''):'<span class="chip warn">รอรับคืนเอกสาร</span>'}
 function apvChip(r){return r.approved?'<span class="chip ok">อนุมัติแล้ว</span><span class="sub nw">'+esc(r.approvedByName||'')+' · '+fmtTs(r.approvedAt)+'</span>':'<span class="chip warn">รอตรวจสอบ</span>'}
 
-var MENU=[['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
+var MENU=[['driver','งานของฉัน'],['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
   ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/loadfee','รายงานค่าตักเซรามิก'],['reports/savings','เงินสะสมรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
-  ['stock','สต็อกสินค้าคงคลัง'],
-  ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/logins','ประวัติการเข้าระบบ'],['settings/data','นำเข้าข้อมูล']]]];
+  ['stock','สต็อกสินค้าคงคลัง'],['driverprev','หน้าจอรถร่วม'],
+  ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/truckusers','ตั้งค่าผู้ใช้รถร่วม'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/logins','ประวัติการเข้าระบบ'],['settings/data','นำเข้าข้อมูล']]]];
 function topOf(v){return v.split('/')[0]}
 function kids(m){return m[2]?m[2].filter(function(c){return can(c[0])}):null}
 function menuItems(){return MENU.filter(function(m){return m[2]?kids(m).length>0:can(m[0])})}
 function allowedView(v){var ok=false;MENU.forEach(function(m){if(m[2]){m[2].forEach(function(c){if(c[0]===v)ok=true})}else if(m[0]===v)ok=true});return ok&&can(v)}
 function homeView(){var l=menuItems();if(!l.length)return '';var m=l[0];return m[2]?kids(m)[0][0]:m[0]}
 var ICONS={
+  driver:'<path d="M2 6h11v9H2zM13 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  driverprev:'<path d="M2 6h11v9H2zM13 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
   stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   receipts:'<path d="M4 15v4h16v-4M12 3v12M7.5 10.5 12 15l4.5-4.5"/>',
   dispatch:'<path d="M4 15v4h16v-4M12 15V3M7.5 7.5 12 3l4.5 4.5"/>',
@@ -435,7 +465,7 @@ function tname(n){return n==='staff'?'profiles':(TBL[n]||n)}
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function dbErr(e){var m=(e&&(e.message||e.details))||'';window.__dbErr=m;return e}
 function rowOf(n,x){
-  if(n==='staff')return Object.freeze({username:x.username,name:x.name,role:x.role,active:x.active,settingsRO:!!x.settings_ro});
+  if(n==='staff')return Object.freeze({username:x.username,name:x.name,role:x.role,active:x.active,settingsRO:!!x.settings_ro,truckId:x.truck_id||''});
   return Object.freeze(Object.assign({},x.data));
 }
 function mkDb(){
@@ -445,7 +475,7 @@ function mkDb(){
   function loadAll(n){
     var c=cc(n),from=0,PAGE=1000,rows={};
     function next(){
-      return sb.from(tname(n)).select(n==='staff'?'id,username,name,role,active,settings_ro':'id,data').order('id').range(from,from+PAGE-1).then(function(r){
+      return sb.from(tname(n)).select(n==='staff'?'id,username,name,role,active,settings_ro,truck_id':'id,data').order('id').range(from,from+PAGE-1).then(function(r){
         if(r.error)throw dbErr(r.error);
         r.data.forEach(function(x){rows[x.id]=rowOf(n,x)});
         if(r.data.length===PAGE){from+=PAGE;return next()}
@@ -541,19 +571,22 @@ function resetState(){
   cache={};started={};
   COLS.forEach(function(n){S[n]=[]});S.config={};loaded={banks:true};slow=false;
   user=null;shellFor=null;view='';sel={};F={};viewApi=null;
+  try{document.body.classList.remove('drvmode')}catch(e){}
   try{closeModal()}catch(e){}
 }
 function enter(au,fresh){
-  sb.from('profiles').select('id,username,name,role,active,settings_ro').eq('id',au.id).maybeSingle().then(function(r){
+  sb.from('profiles').select('id,username,name,role,active,settings_ro,truck_id').eq('id',au.id).maybeSingle().then(function(r){
     var p=r.data;
     if(r.error||!p||p.active===false){
       return sb.auth.signOut().then(function(){resetState();renderLogin(p&&p.active===false?'ผู้ใช้นี้ปิดการใช้งานอยู่ ติดต่อผู้ดูแลระบบ':'ไม่พบสิทธิ์การใช้งานของบัญชีนี้')});
     }
-    user={id:p.id,name:p.name,role:p.role,username:p.username,active:true,settingsRO:!!p.settings_ro};
+    user={id:p.id,name:p.name,role:p.role,username:p.username,active:true,settingsRO:!!p.settings_ro,truckId:p.truck_id||''};
+    try{document.body.classList.toggle('drvmode',p.role==='truck')}catch(e){}
     if(fresh)logEvt('login',user).catch(function(){});
     COLS.forEach(function(n){
       if(n==='banks')return;
       if(n==='loginLog'&&p.role!=='admin'){loaded[n]=true;return}
+      if(p.role==='truck'&&n!=='dispatches'&&n!=='trucks'&&n!=='staff'){loaded[n]=true;return}
       db.collection(n).onSnapshot(function(snap){
         S[n]=snap.docs.map(function(x){var o=Object.assign({},x.data());o.id=x.id;return o});
         if(!snap.metadata.fromCache)loaded[n]=true;
@@ -561,9 +594,9 @@ function enter(au,fresh){
         schedule();
       },function(){slow=true;schedule()});
     });
-    db.doc('config/main').onSnapshot(function(s){S.config=s.exists?Object.assign({},s.data()):{};schedule()},function(){});
+    if(p.role!=='truck')db.doc('config/main').onSnapshot(function(s){S.config=s.exists?Object.assign({},s.data()):{};schedule()},function(){});
     setTimeout(function(){if(user&&!allLoaded()){slow=true;schedule()}},10000);
-    setTimeout(function(){try{dbCheck()}catch(e){}},5000);
+    if(p.role!=='truck')setTimeout(function(){try{dbCheck()}catch(e){}},5000);
     view='';render();
   }).catch(function(){renderLogin('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง')});
 }
@@ -622,10 +655,49 @@ function callAdmin(body){
     return 'ทำรายการไม่สำเร็จ ตรวจสอบการเชื่อมต่อ';
   });
 }
+
+function buildDriverShell(){
+  root.innerHTML='<div class="drvapp"><header class="drvbar"><div><span class="co2">UdonSiripisan Part.,Ltd.</span><b>คลังสินค้าและรถร่วม</b></div><div class="drvbtns"><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button type="button" data-act="logout">ออกจากระบบ</button></div></header><div class="banner" id="banner" hidden></div><main id="view"></main></div>';
+}
+/* settings: logins for joint-hire truck drivers, each bound to one truck */
+function vSetTruckUsers(host){
+  host.innerHTML='<div class="vhead"><div><h1>ตั้งค่าผู้ใช้รถร่วม</h1><p class="muted small">สร้างรหัสให้รถร่วมเข้าดูงานและกดรับงาน/ถึงปลายทางบนมือถือ แต่ละรหัสผูกกับทะเบียนรถหนึ่งคัน เห็นเฉพาะงานของรถคันนั้น (ยังไม่บังคับใช้ เปิดการกดรับงานได้ที่ ตั้งค่าอื่นๆ)</p></div></div><div id="vbody"></div>';
+  function update(){
+    var us=S.staff.filter(function(x){return x.role==='truck'}).sort(function(a,b){return a.name.localeCompare(b.name,'th')});
+    var h='<div class="panel"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>ผู้ใช้รถร่วม</h2><button class="btn primary sm" data-act="addtu">+ เพิ่มผู้ใช้รถร่วม</button></header><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>ชื่อที่แสดง</th><th>ชื่อผู้ใช้ (ล็อกอิน)</th><th>ทะเบียนรถ</th><th>สถานะ</th><th></th></tr></thead><tbody>';
+    if(!us.length)h+='<tr><td colspan="5" class="muted">ยังไม่มีผู้ใช้รถร่วม</td></tr>';
+    us.forEach(function(u){var t=byId(S.trucks,u.truckId);h+='<tr'+(isAct(u)?'':' class="inact"')+'><td>'+esc(u.name)+'</td><td>'+esc(u.username||'')+'</td><td><b>'+esc(t?t.plate:'–')+'</b></td><td>'+statusChip(u)+'</td><td class="actions"><button class="btn sm" data-act="edittu" data-id="'+u.id+'">แก้ไข / เปลี่ยนรหัส</button><button class="btn sm danger" data-act="deltu" data-id="'+u.id+'">ลบ</button></td></tr>'});
+    h+='</tbody></table></div></div><p class="note">ชื่อผู้ใช้ใช้ตัวพิมพ์เล็ก a-z ตัวเลข . _ - เท่านั้น รหัสผ่านอย่างน้อย 4 ตัวอักษร รถร่วมเข้าสู่ระบบที่ลิงก์เดียวกับพนักงาน แล้วจะเห็นหน้าจอของรถตัวเองโดยอัตโนมัติ</p>';
+    $('#vbody').innerHTML=h;
+  }
+  function tuForm(u){
+    u=u||{};
+    var ts=S.trucks.filter(function(t){return isAct(t)||t.id===u.truckId}).sort(function(a,b){return String(a.plate).localeCompare(String(b.plate),'th')});
+    openModal(u.id?'แก้ไขผู้ใช้รถร่วม':'เพิ่มผู้ใช้รถร่วม',
+      fld('ชื่อที่แสดง (เช่น ชื่อคนขับ)','name',{value:u.name,req:1,full:1})+
+      (u.id?'<p class="full muted small" style="margin:0">ชื่อผู้ใช้ล็อกอิน: <b>'+esc(u.username||'')+'</b> (เปลี่ยนไม่ได้)</p>':fld('ชื่อผู้ใช้ล็อกอิน (a-z 0-9 . _ -)','username',{req:1,full:1}))+
+      selFld('ทะเบียนรถร่วม','truck','<option value="">เลือกทะเบียน</option>'+ts.map(function(t){return '<option value="'+t.id+'"'+(u.truckId===t.id?' selected':'')+'>'+esc(t.plate)+(t.driver?' · '+esc(t.driver):'')+'</option>'}).join(''),{full:1,req:1})+
+      selFld('สถานะ','status',statusOpts(u.id?u:null),{full:1})+
+      fld(u.id?'รหัสผ่านใหม่ (ว่าง = ไม่เปลี่ยน)':'รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)','pw',{type:'password',full:1,req:!u.id}),
+      {onSubmit:function(f){var e=f.elements;var nm=e.name.value.trim(),pw=e.pw.value,on=e.status.value!=='0';
+        if(!nm)return 'กรอกชื่อ';
+        if(!e.truck.value)return {focus:'f_truck',msg:'เลือกทะเบียนรถร่วม'};
+        if(!u.id){var un=e.username.value.trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(un))return 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 2-30 ตัว';
+          if(pw.length<PW_MIN)return 'รหัสผ่านต้องยาวอย่างน้อย '+PW_MIN+' ตัวอักษร'}
+        if(pw&&pw.length<PW_MIN)return 'รหัสผ่านต้องยาวอย่างน้อย '+PW_MIN+' ตัวอักษร';
+        var body=u.id?{action:'update',id:u.id,name:nm,role:'truck',truck_id:e.truck.value,active:on,password:pw?pwSend(pw):''}:{action:'create',username:un,name:nm,role:'truck',truck_id:e.truck.value,password:pwSend(pw)};
+        return callAdmin(body).then(function(err){if(err)return err;return db.reload('staff')});
+      }});
+  }
+  return {update:update,act:function(a,t){
+    var id=t.dataset.id;
+    if(a==='addtu')tuForm();else if(a==='edittu')tuForm(byId(S.staff,id));
+    else if(a==='deltu'){var u=byId(S.staff,id);confirmModal('ลบผู้ใช้รถร่วม '+u.name+' ? (ข้อมูลเที่ยวงานยังอยู่ แต่ผู้ใช้นี้เข้าระบบไม่ได้อีก)','ลบผู้ใช้',function(){return callAdmin({action:'delete',id:id}).then(function(err){if(err)return err;return db.reload('staff')})})}}};
+}
 function vSetUsers(host){
   host.innerHTML='<div class="vhead"><div><h1>ตั้งค่าผู้ใช้งาน</h1><p class="muted small">ผู้ใช้งานและสิทธิ์การเข้าใช้ ผู้ใช้ที่ “ไม่ใช้งาน” จะเข้าสู่ระบบไม่ได้</p></div></div><div id="vbody"></div>';
   function update(){
-    var us=S.staff.slice().sort(function(a,b){return a.name.localeCompare(b.name,'th')});
+    var us=S.staff.filter(function(x){return x.role!=='truck'}).slice().sort(function(a,b){return a.name.localeCompare(b.name,'th')});
     var DESC={admin:'จัดการ แก้ไข ลบข้อมูลได้ทั้งหมด',bow:'เพิ่มข้อมูลรับเข้าและจ่ายออก บันทึกรับเอกสาร',teoy:'ลงเลขที่ CRS และยอดหักรายเดือน',fon:'ตรวจสอบและอนุมัติการจ่ายสินค้า'};
     var h='<div class="panel"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>ผู้ใช้งาน</h2><button class="btn primary sm" data-act="addu">+ เพิ่มผู้ใช้</button></header><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>ชื่อที่แสดง</th><th>ชื่อผู้ใช้ (ล็อกอิน)</th><th>สิทธิ์</th><th>ทำอะไรได้</th><th>สถานะ</th><th></th></tr></thead><tbody>';
     us.forEach(function(u){h+='<tr'+(isAct(u)?'':' class="inact"')+'><td>'+esc(u.name)+(u.id===user.id?' <span class="chip off">คุณ</span>':'')+'</td><td>'+esc(u.username||'')+'</td><td>'+esc(ROLE[u.role]||u.role)+(u.settingsRO?' <span class="chip warn">ดูตั้งค่าได้อย่างเดียว</span>':'')+'</td><td class="muted small">'+esc(DESC[u.role]||'')+'</td><td>'+statusChip(u)+'</td><td class="actions"><button class="btn sm" data-act="editu" data-id="'+u.id+'">แก้ไข / เปลี่ยนรหัส</button>'+(u.id===user.id?'':'<button class="btn sm danger" data-act="delu" data-id="'+u.id+'">ลบ</button>')+'</td></tr>'});
@@ -637,7 +709,7 @@ function vSetUsers(host){
     openModal(u.id?'แก้ไขผู้ใช้':'เพิ่มผู้ใช้',
       fld('ชื่อที่แสดง','name',{value:u.name,req:1,full:1})+
       (u.id?'<p class="full muted small" style="margin:0">ชื่อผู้ใช้ล็อกอิน: <b>'+esc(u.username||'')+'</b> (เปลี่ยนไม่ได้)</p>':fld('ชื่อผู้ใช้ล็อกอิน (a-z 0-9 . _ -)','username',{req:1,full:1}))+
-      selFld('สิทธิ์','role',Object.keys(ROLE).map(function(k){return '<option value="'+k+'"'+(u.role===k?' selected':'')+'>'+ROLE[k]+'</option>'}).join(''),{full:1,req:1})+
+      selFld('สิทธิ์','role',Object.keys(ROLE).filter(function(k){return k!=='truck'}).map(function(k){return '<option value="'+k+'"'+(u.role===k?' selected':'')+'>'+ROLE[k]+'</option>'}).join(''),{full:1,req:1})+
       '<label class="chk full" style="margin:0"><input type="checkbox" name="ro" id="f_ro"'+(u.settingsRO?' checked':'')+'> ดูเมนูตั้งค่าได้อย่างเดียว แก้ไขไม่ได้ (ใช้ได้กับสิทธิ์ Admin)</label>'+
       selFld('สถานะ','status',statusOpts(u.id?u:null),{full:1})+
       fld(u.id?'รหัสผ่านใหม่ (ว่าง = ไม่เปลี่ยน)':'รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)','pw',{type:'password',full:1,req:!u.id}),
@@ -677,7 +749,7 @@ document.addEventListener('pointerup',function(){ptr=false;if(deferred){deferred
 document.addEventListener('pointercancel',function(){ptr=false},true);
 document.addEventListener('focusout',function(){if(!skipped)return;setTimeout(function(){if(ptr){deferred=true;return}softUpdate()},50)});
 
-function buildShell(){
+function buildShell(){if(user.role==='truck')return buildDriverShell();
   root.innerHTML='<div class="app"><aside class="side"><div class="brand">UdonSiripisan Part.,Ltd. <span class="co">คลังสินค้าและรถร่วม</span></div>'+
    '<nav class="nav" id="nav" aria-label="เมนูหลัก"></nav>'+
    '<div class="who"><div><b>'+esc(user.name)+'</b><span>'+esc(ROLE[user.role])+'</span></div><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button data-act="logout">ออกจากระบบ</button></div><div class="subbar" id="subnav"></div></aside>'+
@@ -699,7 +771,7 @@ function go(v,keep){
   view=v;if(!keep)sel={};
   renderNav();
   var host=$('#view');if(!host)return;
-  var V={'settings/data':vSetData,'settings/logins':vSetLogins,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/loadfee':vRepLoad,'reports/savings':vSavings,stats:vStats,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
+  var V={'settings/data':vSetData,'settings/logins':vSetLogins,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/loadfee':vRepLoad,'reports/savings':vSavings,stats:vStats,driver:vDriver,driverprev:vDriverPreview,'settings/truckusers':vSetTruckUsers,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
   viewApi=V(host);if(viewApi&&viewApi.update)viewApi.update();
   window.scrollTo(0,0);
 }
@@ -740,9 +812,9 @@ function productRadio(cur,curName){var l=prods().filter(function(p){return p.bui
 function toggleProduct(form){var k=form.elements.product.value==='cement'?'cement':'other';$$('[data-for]',form).forEach(function(el){el.hidden=el.dataset.for!==k})}
 function failModal(){openModal('บันทึกไม่สำเร็จ','<p class="full" style="margin:0">ตรวจสอบอินเทอร์เน็ตและสิทธิ์ของผู้ใช้ แล้วลองอีกครั้ง</p>',{submit:'ตกลง'})}
 /* cement: one row per cement type with its own tons; the trip weight is the sum */
-function askSure(msg,yes,no){return new Promise(function(res){
+function askSure(msg,yes,no,title){return new Promise(function(res){
   var m=document.createElement('div');m.className='scrim sub';m.style.zIndex='9999';m.style.alignItems='center';
-  m.innerHTML='<div class="modal" role="alertdialog" aria-modal="true"><header><h2>ยืนยันน้ำหนัก</h2></header><div class="mbody"><p class="full" style="margin:0;font-size:1.05em">'+esc(msg)+'</p></div><footer><button type="button" class="btn" data-no>'+esc(no)+'</button><button type="button" class="btn primary" data-yes>'+esc(yes)+'</button></footer></div>';
+  m.innerHTML='<div class="modal" role="alertdialog" aria-modal="true"><header><h2>'+esc(title||'ยืนยันน้ำหนัก')+'</h2></header><div class="mbody"><p class="full" style="margin:0;font-size:1.05em">'+esc(msg)+'</p></div><footer><button type="button" class="btn" data-no>'+esc(no)+'</button><button type="button" class="btn primary" data-yes>'+esc(yes)+'</button></footer></div>';
   document.body.appendChild(m);
   function done(v){m.remove();document.removeEventListener('keydown',k,true);res(v)}
   function k(e){if(e.key==='Escape'){e.stopPropagation();done(false)}}
@@ -852,7 +924,7 @@ var C={
   tdoc:{h:'Shipment',f:function(r){return '<b>'+esc(r.transportDoc||'–')+'</b>'}},
   ddoc:{h:'ใบจ่ายสินค้า',f:function(r){return esc(r.dispatchDoc||'–')}},
   docs:{h:'Shipment / ใบจ่ายสินค้า',f:function(r){return '<b>'+esc(r.transportDoc||'–')+'</b><span class="sub docind">'+esc(r.dispatchDoc||'–')+'</span>'}},
-  truck:{h:'รถร่วม',f:truckCell},
+  truck:{h:'รถร่วม',f:function(r){return truckCell(r)+drvChip(r)}},
   prod:{h:'สินค้า',f:prodCell},
   route:{h:'ต้นทาง-ปลายทาง',f:function(r){return (r.route?esc(r.route):'<span class="muted">–</span>')+(r.customer?'<span class="sub">'+esc(r.customer)+'</span>':'')}},
   w:{h:'น้ำหนัก',k:'w',num:1,f:function(r){return nf(W(r,'out'))}},
@@ -910,7 +982,7 @@ function vReceipts(host){
       '<div class="contents" data-for="other">'+fld('น้ำหนักต่อเที่ยว (ตัน)','oweight',{type:'number',step:'0.01',min:0,value:rec.product&&rec.product!=='cement'?rec.weight:(rec.id?'':RCV_MIN),req:1})+'<span class="hint full" id="ohint"></span></div>'+
       '<div class="contents" data-for="cement">'+selFld('รับสินค้าจาก (เฉพาะปูนซีเมนต์)','source',srcOpts(rec.source),{full:1,req:1})+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
-      (rec.id?'<p class="hint full">บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt)+'</p>':'<p class="hint full">ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ</p>');
+      (rec.id?'<p class="hint full">บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt)+geoHint(rec)+'</p>':'<p class="hint full">ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ</p>');
     openModal(rec.id?'แก้ไขรายการรับสินค้า':'บันทึกรับสินค้าเข้า',body,{wide:true,
       init:function(f){bindProduct(f,'in',rec);bindItems(f,rec.id?null:RCV_MIN)},
       onSubmit:function(f){
@@ -929,7 +1001,12 @@ function vReceipts(host){
         return sure.then(function(ok){if(!ok)return {focus:'f_docNo'};return save()});
         function save(){
         var o=Object.assign({date:e.date.value,time:tm,docNo:e.docNo.value.trim(),motherPlate:e.motherPlate.value.trim(),trailerPlate:e.trailerPlate.value.trim(),driver:e.driver.value.trim(),product:prod,productName:pOf(prod,rec.productName).name,source:prod==='cement'?e.source.value:'',remark:e.remark.value.trim()},wt);
-        return rec.id?db.doc('receipts/'+rec.id).update(withEditLog('receipts',rec,o)):db.collection('receipts').add(Object.assign(o,stamp()));
+        if(rec.id)return db.doc('receipts/'+rec.id).update(withEditLog('receipts',rec,o));
+        return geoForSave().then(function(gs){
+          var add=function(){var o2=Object.assign(o,stamp());if(gs.geo)o2.geo=gs.geo;return db.collection('receipts').add(o2)};
+          if(!gs.far)return add();
+          return askSure('ตำแหน่งที่บันทึกห่างจากคลัง '+nf(gs.km)+' กม. (เกิน '+nf(gs.radiusM)+' เมตร) ยืนยันบันทึกรายการนี้หรือไม่?','ยืนยัน บันทึก','กลับไปตรวจสอบ','ตรวจสอบตำแหน่ง').then(function(ok){return ok?add():{focus:'f_docNo'}});
+        });
         }
       }});
   }
@@ -1058,7 +1135,7 @@ function vDispatch(host){
       jt(fld('Shipment','transportDoc',{value:rec.transportDoc,req:1}))+fld('ใบจ่ายสินค้า','dispatchDoc',{value:rec.dispatchDoc,req:1})+
       '<div class="contents" data-for="cement" data-jt="1">'+addRow(selFld('ในนามลูกค้า (เฉพาะปูนซีเมนต์)','customer',custOpts(rec.customer),{full:1,req:1}),'customers')+(S.customers.some(isAct)?'':'<span class="hint full">ยังไม่มีรายชื่อลูกค้าที่ใช้งาน ให้ผู้ดูแลเพิ่มที่ ตั้งค่า &gt; ตั้งค่าในนามลูกค้า</span>')+'</div>'+
       '<div class="f full"><span>หมายเหตุ</span><textarea name="remark" id="f_remark">'+esc(rec.remark||'')+'</textarea></div>'+
-      '<p class="hint full">'+(rec.id?'บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt):'ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ')+'</p>';
+      '<p class="hint full">'+(rec.id?'บันทึกโดย '+esc(rec.recordedByName||'–')+' เมื่อ '+fmtTs(rec.recordedAt)+geoHint(rec):'ระบบจะบันทึกชื่อผู้ใช้ ('+esc(user.name)+') และวันเวลาที่บันทึกในระบบให้อัตโนมัติ')+'</p>';
     openModal(rec.id?'แก้ไขรายการจ่ายสินค้า':'บันทึกจ่ายสินค้าออก',body,{wide:true,
       init:function(f){
         var cf=f.elements.cfreight;
@@ -1111,7 +1188,13 @@ function vDispatch(host){
               approved:true,approvedById:'',approvedByName:'Admin',approvedAt:iso}}
         }else if(rec.id&&rec.otherCarrier){
           auto={csDoc:'',csDate:'',csTime:'',csById:'',csByName:'',csAt:'',docReturnedAt:'',docReturnedBy:'',docReturnedById:'',invoiceNo:'',invoiceById:'',invoiceByName:'',invoiceAt:'',approved:false,approvedById:'',approvedByName:'',approvedAt:''}}
-        return rec.id?db.doc('dispatches/'+rec.id).update(Object.assign(withEditLog('dispatches',rec,o),auto||{})):db.collection('dispatches').add(Object.assign(o,auto||{},stamp()));
+        if(rec.id)return db.doc('dispatches/'+rec.id).update(Object.assign(withEditLog('dispatches',rec,o),auto||{}));
+        if(!oc&&whCfg().accept)o.acceptRequired=true;
+        return geoForSave().then(function(gs){
+          var add=function(){var o2=Object.assign(o,auto||{},stamp());if(gs.geo)o2.geo=gs.geo;return db.collection('dispatches').add(o2)};
+          if(!gs.far)return add();
+          return askSure('ตำแหน่งที่บันทึกห่างจากคลัง '+nf(gs.km)+' กม. (เกิน '+nf(gs.radiusM)+' เมตร) ยืนยันบันทึกรายการนี้หรือไม่?','ยืนยัน บันทึก','กลับไปตรวจสอบ','ตรวจสอบตำแหน่ง').then(function(ok){return ok?add():{focus:'f_dispatchDoc'}});
+        });
       }});
   }
   return {update:update,
@@ -2647,6 +2730,10 @@ function vSetRates(host){
    '<div class="panel pad" style="margin-bottom:14px"><h3>อัตราค่าบริการ</h3><form id="cfgform" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;align-items:end">'+
    fld('ค่าบริการหักจากค่าขนส่ง (%)','fee',{type:'number',step:'0.01',min:0})+fld('หักเงินสะสมต่อเดือน ค่าเริ่มต้น (บาท)','savDef',{type:'number',step:'0.01',min:0})+fld('เงินสะสมสูงสุดต่อคน (บาท)','savCap',{type:'number',step:'0.01',min:0})+
    '<button class="btn primary" type="submit">บันทึก</button></form><p class="note" id="cfgmsg" role="status"></p></div>'+
+   '<div class="panel pad" style="margin-bottom:14px"><h3>ตำแหน่งคลัง และหน้าจอรถร่วม</h3><p class="muted small" style="margin:6px 0 0">ตั้งตำแหน่งคลังเพื่อให้ระบบบันทึกตำแหน่งตอนบันทึกรับ/จ่ายสินค้า และเตือนเมื่ออยู่ห่างจากคลัง ถ้าเว้นว่างไว้ ระบบจะไม่ขอใช้ตำแหน่งจากเครื่อง ส่วนการให้รถร่วมกดรับงาน/ถึงปลายทางปิดไว้ก่อน ไม่บังคับใช้</p><form id="whform" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;align-items:end">'+
+   fld('ละติจูดคลัง','whLat',{type:'number',step:'any'})+fld('ลองจิจูดคลัง','whLng',{type:'number',step:'any'})+fld('ระยะที่ถือว่าอยู่ที่คลัง (เมตร)','whRadius',{type:'number',step:'1',min:50})+
+   selFld('รถร่วมกดรับงาน / ถึงปลายทาง','driverAccept','<option value="0">ปิด (ยังไม่บังคับใช้)</option><option value="1">เปิด ใช้กับรายการจ่ายสินค้าที่บันทึกใหม่</option>')+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-act="whhere">ใช้ตำแหน่งปัจจุบันของเครื่องนี้</button><button class="btn primary" type="submit">บันทึก</button></div></form><p class="note" id="whmsg" role="status"></p></div>'+
    '<div class="panel pad"><h3>สำรองข้อมูล</h3><p class="muted small" style="margin:6px 0 12px">ดาวน์โหลดเป็นไฟล์ CSV เก็บไว้ในเครื่องหรือเปิดต่อใน Google Sheets แนะนำให้สำรองทุกสิ้นเดือน</p><div class="opts"><button class="btn" data-act="bk" data-what="receipts">รายการรับเข้า</button><button class="btn" data-act="bk" data-what="dispatches">รายการจ่ายออก</button><button class="btn" data-act="bk" data-what="trucks">ข้อมูลรถร่วม</button><button class="btn" data-act="bk" data-what="deductions">รายการหักรายเดือน</button><button class="btn" data-act="bk" data-what="stock">ยอดยกมาและการปรับปรุงสต็อก</button></div><p class="note" id="usedmsg" role="status" hidden></p></div>';
   host.insertAdjacentHTML('beforeend',clrHtml());var clr=clrInit();
   var fill=bindForm($('#cfgform'),[['f_fee',function(){return cfg().fee}],['f_savDef',function(){return cfg().savingsDefault}],['f_savCap',function(){return cfg().savingsCap}]]);
@@ -2658,7 +2745,19 @@ function vSetRates(host){
     if(!(sc>0))return void($('#cfgmsg').textContent='เงินสะสมสูงสุดต้องมากกว่า 0');
     cfgSave({fee:fee,savingsDefault:sd,savingsCap:sc}).then(function(){$('#f_fee').dataset.dirty='';$('#f_savDef').dataset.dirty='';$('#f_savCap').dataset.dirty='';$('#cfgmsg').textContent='บันทึกแล้ว'}).catch(function(){$('#cfgmsg').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'});
   });
-  function update(){fill();var used=COLS.reduce(function(a,n){return a+S[n].length},1);if($('#usedmsg'))$('#usedmsg').textContent='';clr.update()}
+  var whfill=bindForm($('#whform'),[['f_whLat',function(){var v=(S.config||{}).whLat;return v==null?'':v}],['f_whLng',function(){var v=(S.config||{}).whLng;return v==null?'':v}],['f_whRadius',function(){return whCfg().radiusM}]]);
+  $('#f_driverAccept').addEventListener('change',function(){this.dataset.dirty='1'});
+  function whSel(){var el=$('#f_driverAccept');if(el&&el.dataset.dirty!=='1')el.value=whCfg().accept?'1':'0'}
+  $('#whform').addEventListener('submit',function(e){
+    e.preventDefault();var la=$('#f_whLat').value.trim(),ln=$('#f_whLng').value.trim(),rd=parseFloat($('#f_whRadius').value),m=$('#whmsg');
+    if((la===''||ln==='')&&(la!==''||ln!==''))return void(m.textContent='กรอกทั้งละติจูดและลองจิจูด หรือเว้นว่างทั้งคู่');
+    if(la!==''&&(!(Math.abs(+la)<=90)||!(Math.abs(+ln)<=180)))return void(m.textContent='ละติจูดต้องอยู่ระหว่าง -90 ถึง 90 และลองจิจูด -180 ถึง 180');
+    if(!(rd>=50))return void(m.textContent='ระยะต้องไม่น้อยกว่า 50 เมตร');
+    cfgSave({whLat:la===''?'':+la,whLng:ln===''?'':+ln,whRadius:rd,driverAccept:$('#f_driverAccept').value==='1'}).then(function(){['f_whLat','f_whLng','f_whRadius'].forEach(function(i){$('#'+i).dataset.dirty=''});$('#f_driverAccept').dataset.dirty='';m.textContent='บันทึกแล้ว'}).catch(function(){m.textContent='บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตและสิทธิ์ แล้วลองอีกครั้ง'});
+  });
+  function whHere(btn){var m=$('#whmsg');btn.disabled=true;m.textContent='กำลังระบุตำแหน่ง…';geoNow(10000).then(function(g){btn.disabled=false;if(!g){m.textContent='ไม่ได้ตำแหน่ง ตรวจสอบว่าอนุญาตให้ใช้ตำแหน่งในเบราว์เซอร์แล้ว';return}
+    $('#f_whLat').value=g.lat;$('#f_whLng').value=g.lng;$('#f_whLat').dataset.dirty='1';$('#f_whLng').dataset.dirty='1';m.textContent='ได้ตำแหน่งแล้ว (คลาดเคลื่อนประมาณ '+g.acc+' เมตร) กดบันทึกเพื่อใช้ค่านี้'})}
+  function update(){fill();whfill();whSel();var used=COLS.reduce(function(a,n){return a+S[n].length},1);if($('#usedmsg'))$('#usedmsg').textContent='';clr.update()}
   function bk(what){
     var d=todayISO();
     if(what==='receipts')saveCsv('สำรองรับเข้า-'+d+'.csv',bkRcv(sortRecs(S.receipts)));
@@ -2667,7 +2766,7 @@ function vSetRates(host){
     else if(what==='deductions')saveCsv('สำรองรายการหัก-'+d+'.csv',[['เดือน','รถร่วม','(เดิม)','ค่าเช่า GPS','ค่าประกันภัยสินค้า','ค่าน้ำมัน','รายการหนี้ของพนักงาน','ค่าสินค้าเสียหาย','ค่าฝึกอบรม','หักเงินสะสม','หมายเหตุ']].concat(S.deductions.slice().sort(function(a,b){return String(b.month).localeCompare(String(a.month))}).map(function(x){var t=byId(S.trucks,x.truckId);return [x.month,t?t.plate:x.truckId,x.aid,x.gps,x.insurance,x.fuel,x.loan,x.damage,x.training,x.savings,x.note]})));
     else saveCsv('สำรองรถร่วม-'+d+'.csv',[['ทะเบียน','คนขับ','โทรศัพท์','ธนาคาร','เลขบัญชี','บัตรน้ำมัน','สถานะ']].concat(S.trucks.map(function(t){return [t.plate,t.driver,t.phone,t.bank,t.account,t.fuelCard,t.active===false?'เลิกใช้':'ใช้งาน']})));
   }
-  return {guard:false,update:update,change:function(t){clr.change(t)},input:function(t){clr.input(t)},act:function(a,t){if(a==='bk')bk(t.dataset.what);else clr.act(a,t)}};
+  return {guard:false,update:update,change:function(t){clr.change(t)},input:function(t){clr.input(t)},act:function(a,t){if(a==='bk')bk(t.dataset.what);else if(a==='whhere')whHere(t);else clr.act(a,t)}};
 }
 function vSetSources(h){var r=vSetList(h,'sources','ตั้งค่ารับสินค้าจาก','ใช้เป็นตัวเลือกช่อง “รับสินค้าจาก” ตอนบันทึกรับปูนซีเมนต์เข้าคลัง ค่าเริ่มต้นคือ '+DEFAULT_SOURCE+' (มีในตัวเลือกเสมอ)','เช่น โรงงานสระบุรี','ยังไม่มีแหล่งอื่น เพิ่มได้ด้านล่าง',true);return r}
 function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่าในนามลูกค้า','ใช้เป็นตัวเลือกช่อง “ในนามลูกค้า” ตอนบันทึกจ่ายปูนซีเมนต์ออกจากคลัง','เช่น บริษัท ตัวอย่าง จำกัด','ยังไม่มีลูกค้า เพิ่มได้ด้านล่าง')}
@@ -2921,6 +3020,133 @@ function vSetLogins(host){
       if(a==='csv'){var l=cur.map(function(r){var e=EV[r.event]||[r.event||''];return [fmtDate(dayOf(r)),fmtTs(at(r)),r.name||'',r.username||'',ROLE[r.role]||r.role||'',e[0],r.device||'']});
       saveCsv('ประวัติการเข้าระบบ.csv',[['วันที่','วัน-เวลา','ชื่อ','ชื่อผู้ใช้','สิทธิ์','เหตุการณ์','อุปกรณ์']].concat(l))}}};
 }
+
+/* ---------- joint-hire truck (driver) screen: vertical phone page, plus admin preview ---------- */
+function geoNow(ms){
+  return new Promise(function(res){
+    if(!navigator.geolocation)return res(null);
+    var done=false,t=setTimeout(function(){if(!done){done=true;res(null)}},ms||5000);
+    try{navigator.geolocation.getCurrentPosition(function(p){
+      if(done)return;done=true;clearTimeout(t);
+      res({lat:+(+p.coords.latitude).toFixed(6),lng:+(+p.coords.longitude).toFixed(6),acc:Math.round(p.coords.accuracy||0)});
+    },function(){if(done)return;done=true;clearTimeout(t);res(null)},{enableHighAccuracy:true,timeout:ms||5000,maximumAge:60000})}
+    catch(e){clearTimeout(t);res(null)}
+  });
+}
+function distKm(a,b,c,d){
+  var R=6371,r=Math.PI/180,dl=(c-a)*r,dg=(d-b)*r;
+  var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dg/2)*Math.sin(dg/2);
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+function whCfg(){var c=S.config||{};var la=parseFloat(c.whLat),ln=parseFloat(c.whLng);
+  return {ok:isFinite(la)&&isFinite(ln)&&c.whLat!==''&&c.whLng!==''&&c.whLat!=null&&c.whLng!=null,lat:la,lng:ln,radiusM:(+c.whRadius>0?+c.whRadius:500),accept:c.driverAccept===true||c.driverAccept==='1'}}
+function mapLink(lat,lng){return 'https://www.google.com/maps?q='+encodeURIComponent(lat+','+lng)}
+/* location stamp for staff saves: only when the warehouse position is configured (otherwise nothing is asked of the phone) */
+function geoForSave(){
+  var w=whCfg();if(!w.ok)return Promise.resolve({geo:null,far:false});
+  return geoNow(5000).then(function(g){
+    if(!g)return {geo:null,far:false};
+    var km=distKm(w.lat,w.lng,g.lat,g.lng);
+    return {geo:{lat:g.lat,lng:g.lng,acc:g.acc,km:+km.toFixed(2)},far:km*1000>w.radiusM,km:km,radiusM:w.radiusM};
+  });
+}
+function geoHint(rec){
+  if(!rec||!rec.geo||rec.geo.lat==null)return '';
+  return ' · ตำแหน่งที่บันทึก: ห่างคลัง '+(rec.geo.km!=null?nf(rec.geo.km)+' กม.':'–')+' <a href="'+mapLink(rec.geo.lat,rec.geo.lng)+'" target="_blank" rel="noopener">เปิดแผนที่</a>';
+}
+function drvChip(r){
+  if(!r||!r.acceptRequired||r.otherCarrier)return '';
+  if(r.unloadedAt)return '<span class="chip ok">ลงสินค้าแล้ว</span><span class="sub nw">'+esc(fmtTs(r.unloadedAt))+'</span>';
+  if(r.acceptedAt)return '<span class="chip warn">รับงานแล้ว</span><span class="sub nw">'+esc(fmtTs(r.acceptedAt))+'</span>';
+  return '<span class="chip off">รอรถรับงาน</span>';
+}
+
+function fm(v){return Number(v||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function drvMonthKey(){return F.drvM||todayISO().slice(0,7)}
+function drvShift(k,d){var p=k.split('-');var n=(+p[0])*12+(+p[1]-1)+d;return Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0')}
+
+function drvHtml(tid,preview){
+  var mk=drvMonthKey(),t=byId(S.trucks,tid);
+  var mine=S.dispatches.filter(function(r){return r.truckId===tid&&!r.otherCarrier});
+  var mon=mine.filter(function(r){return String(r.date||'').slice(0,7)===mk});
+  var cem=mon.filter(function(r){return r.product==='cement'}),cer=mon.filter(function(r){return r.product==='ceramic'});
+  var tot=function(a){return a.reduce(function(s,r){return s+(+r.freight||0)},0)};
+  var ton=function(a){return a.reduce(function(s,r){return s+(+r.weight||0)},0)};
+  var apv=tot(mon.filter(function(r){return r.approved})),all=tot(mon);
+  var h='';
+  if(preview)h+='<div class="drv-prev">ตัวอย่างหน้าจอที่รถร่วมจะเห็น (ดูอย่างเดียว ปุ่มกดไม่ได้)</div>';
+  h+='<div class="drv-who"><b>'+esc(t?t.plate:'–')+'</b><span>'+esc(t&&t.driver?t.driver:'')+'</span></div>';
+  h+='<section class="drv-card"><div class="drv-mnav"><button class="drv-nb" data-act="drvPrev" aria-label="เดือนก่อน">‹</button><h2>'+esc(fmtMonth(mk))+'</h2><button class="drv-nb" data-act="drvNext" aria-label="เดือนถัดไป">›</button></div>'+
+    '<div class="drv-stats"><div class="drv-stat cement"><span>ปูนซีเมนต์ถุง</span><b>'+cem.length+' <small>เที่ยว</small></b><em>'+fm(ton(cem))+' ตัน</em></div>'+
+    '<div class="drv-stat ceramic"><span>เซรามิก</span><b>'+cer.length+' <small>เที่ยว</small></b><em>'+fm(ton(cer))+' ตัน</em></div></div>'+
+    '<div class="drv-inc"><span>ค่าขนส่งรวมเดือนนี้</span><b>฿ '+fm(all)+'</b><em>ก่อนหักค่าดำเนินการและรายการอื่น · อนุมัติแล้ว ฿ '+fm(apv)+' · รอตรวจสอบ ฿ '+fm(all-apv)+'</em></div></section>';
+  var todo=mine.filter(function(r){return r.acceptRequired&&!r.unloadedAt}).sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))});
+  h+='<section class="drv-card"><h2>งานที่ต้องดำเนินการ</h2>';
+  if(!todo.length)h+='<p class="muted drv-empty">ไม่มีงานค้าง</p>';
+  todo.forEach(function(r){
+    var arm=F.drvArm===r.id;var acc=!!r.acceptedAt;
+    h+='<div class="drv-job"><div class="drv-jh"><b>'+esc(fmtDate(r.date))+(r.time?' · '+esc(String(r.time).replace(':','.'))+' น.':'')+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
+      '<div class="drv-jr">'+esc(r.route||'–')+'</div><div class="drv-jm">'+(r.weight?fm(r.weight)+' ตัน':'')+(r.transportDoc?' · Shipment '+esc(r.transportDoc):'')+'</div>';
+    if(acc)h+='<div class="drv-ok">รับงานแล้ว '+esc(fmtTs(r.acceptedAt))+'</div>';
+    var kind=acc?'drvUnload':'drvAccept',label=acc?'ถึงปลายทาง · ลงสินค้าแล้ว':'รับงาน',cls=acc?'arrive':'go';
+    if(preview)h+='<button class="bigbtn '+cls+'" disabled>'+label+'</button>';
+    else if(arm)h+='<div class="drv-conf"><p>'+(acc?'ยืนยันว่าถึงปลายทางและลงสินค้าเรียบร้อยแล้ว?':'ยืนยันรับงานเที่ยวนี้?')+'</p><button class="bigbtn '+cls+'" data-act="'+kind+'" data-id="'+r.id+'">ยืนยัน</button><button class="bigbtn plain" data-act="drvNo">ยกเลิก</button></div>';
+    else h+='<button class="bigbtn '+cls+'" data-act="drvArm" data-id="'+r.id+'">'+label+'</button>';
+    h+='</div>';
+  });
+  h+='<p class="drv-msg" id="drvmsg" role="status">'+esc(F.drvNote||'')+'</p></section>';
+  var rec=mon.slice().sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))});
+  h+='<section class="drv-card"><h2>เที่ยวงานเดือนนี้ <small>('+rec.length+')</small></h2>';
+  if(!rec.length)h+='<p class="muted drv-empty">ยังไม่มีเที่ยวงานในเดือนนี้</p>';
+  rec.forEach(function(r){
+    h+='<div class="drv-row"><div><b>'+esc(fmtDate(r.date))+'</b> <span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
+      '<div class="drv-jr">'+esc(r.route||'–')+'</div><div class="drv-jm">'+(r.weight?fm(r.weight)+' ตัน · ':'')+'฿ '+fm(r.freight)+' · '+(r.approved?'<span class="ok">อนุมัติแล้ว</span>':'<span class="warn">รอตรวจสอบ</span>')+(r.acceptRequired?' · '+(r.unloadedAt?'ลงสินค้าแล้ว':(r.acceptedAt?'รับงานแล้ว':'รอรับงาน')):'')+'</div></div>';
+  });
+  h+='</section>';
+  return h;
+}
+
+function drvActions(host,getTid,preview,rerender){
+  return function(a,t){
+    if(a==='drvPrev'||a==='drvNext'){F.drvNote='';F.drvM=drvShift(drvMonthKey(),a==='drvPrev'?-1:1);F.drvArm=null;rerender();return}
+    if(preview)return;
+    if(a==='drvArm'){F.drvNote='';F.drvArm=t.dataset.id;rerender();return}
+    if(a==='drvNo'){F.drvArm=null;rerender();return}
+    if(a==='drvAccept'||a==='drvUnload'){
+      var id=t.dataset.id,r=byId(S.dispatches,id);if(!r||r.truckId!==getTid())return;
+      t.disabled=true;t.textContent='กำลังระบุตำแหน่งและบันทึก…';
+      geoNow(8000).then(function(g){
+        var iso=new Date().toISOString(),p={};
+        if(a==='drvAccept'){p.acceptedAt=iso;p.acceptedById=user.id;p.acceptedByName=user.name;if(g){p.acceptLat=g.lat;p.acceptLng=g.lng;p.acceptAcc=g.acc}}
+        else{p.unloadedAt=iso;p.unloadedById=user.id;p.unloadedByName=user.name;if(g){p.unloadLat=g.lat;p.unloadLng=g.lng;p.unloadAcc=g.acc}}
+        return db.doc('dispatches/'+id).update(p).then(function(){return g});
+      }).then(function(g){
+        F.drvArm=null;F.drvNote='บันทึกแล้ว'+(g?'':' (ไม่ได้ตำแหน่ง เพราะไม่อนุญาตหรือสัญญาณไม่พอ)');rerender();
+      }).catch(function(){F.drvArm=null;F.drvNote='บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';rerender()});
+    }
+  };
+}
+
+/* the truck user's own screen */
+function vDriver(host){
+  host.innerHTML='<div class="drv" id="drvbody"></div>';
+  function update(){var tid=user.truckId||'';$('#drvbody').innerHTML=tid?drvHtml(tid,false):'<p class="drv-empty muted">บัญชีนี้ยังไม่ได้ผูกกับทะเบียนรถ ติดต่อผู้ดูแลระบบ</p>'}
+  return {guard:false,update:update,act:drvActions(host,function(){return user.truckId},false,update)};
+}
+/* admin: pick a truck and see its screen (view only) */
+function vDriverPreview(host){
+  host.innerHTML='<div class="vhead"><div><h1>หน้าจอรถร่วม</h1><p class="muted small">เลือกทะเบียนรถเพื่อดูหน้าจอที่รถร่วมคันนั้นจะเห็นบนมือถือ (ดูอย่างเดียว)</p></div></div><div class="filters" style="margin-bottom:12px"><label>ทะเบียนรถร่วม<select id="dp_truck"></select></label></div><div class="drv drv-frame" id="drvbody"></div>';
+  function opts(){
+    var ts=S.trucks.filter(isAct).sort(function(a,b){return String(a.plate).localeCompare(String(b.plate),'th')});
+    var cur=F.dpTruck&&byId(ts,F.dpTruck)?F.dpTruck:(ts[0]?ts[0].id:'');F.dpTruck=cur;
+    var sel=$('#dp_truck');var h=ts.map(function(t){return '<option value="'+t.id+'"'+(t.id===cur?' selected':'')+'>'+esc(t.plate)+(t.driver?' · '+esc(t.driver):'')+'</option>'}).join('');
+    if(sel.dataset.sig!==h){sel.innerHTML=h;sel.dataset.sig=h}sel.value=cur;
+  }
+  function update(){opts();$('#drvbody').innerHTML=F.dpTruck?drvHtml(F.dpTruck,true):'<p class="drv-empty muted">ยังไม่มีทะเบียนรถร่วม</p>'}
+  return {guard:false,update:update,change:function(t){if(t.id==='dp_truck'){F.dpTruck=t.value;update()}},act:drvActions(host,function(){return F.dpTruck},true,update)};
+}
+/* the truck-login page only exists in the database build; the preview build gets a stub so the view table still resolves */
+if(typeof vSetTruckUsers==='undefined')var vSetTruckUsers=function(h){h.innerHTML='<div class="vhead"><div><h1>ตั้งค่าผู้ใช้รถร่วม</h1></div></div><div class="panel pad"><p class="muted">เมนูนี้ใช้ได้เฉพาะระบบที่ต่อฐานข้อมูลจริง</p></div>';return {update:function(){}}};
 
 boot();
 })();
