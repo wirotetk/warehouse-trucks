@@ -269,7 +269,10 @@ input.csin{color:#0b5d2a;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}}
 :root[data-theme="dark"]{--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}
 
-body.drvmode{overflow-x:hidden;background:var(--bg)}
+body.drvmode,body.drvmode *{touch-action:pan-y}
+html:has(body.drvmode){overflow-x:hidden;overscroll-behavior-x:none}
+body.drvmode{overflow-x:hidden;overscroll-behavior-x:none;background:var(--bg);-webkit-text-size-adjust:100%}
+body.drvmode input,body.drvmode select{font-size:16px}
 .drvapp{min-height:100vh}
 .drvbar{background:var(--side,#0b2a63);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
 .drvbar .co2{display:block;font-size:.7rem;opacity:.8;margin:0}.drvbar b{font-size:1.05rem}
@@ -571,7 +574,7 @@ function resetState(){
   cache={};started={};
   COLS.forEach(function(n){S[n]=[]});S.config={};loaded={banks:true};slow=false;
   user=null;shellFor=null;view='';sel={};F={};viewApi=null;
-  try{document.body.classList.remove('drvmode')}catch(e){}
+  setDrvLock(false);
   try{closeModal()}catch(e){}
 }
 function enter(au,fresh){
@@ -581,7 +584,7 @@ function enter(au,fresh){
       return sb.auth.signOut().then(function(){resetState();renderLogin(p&&p.active===false?'ผู้ใช้นี้ปิดการใช้งานอยู่ ติดต่อผู้ดูแลระบบ':'ไม่พบสิทธิ์การใช้งานของบัญชีนี้')});
     }
     user={id:p.id,name:p.name,role:p.role,username:p.username,active:true,settingsRO:!!p.settings_ro,truckId:p.truck_id||''};
-    try{document.body.classList.toggle('drvmode',p.role==='truck')}catch(e){}
+    setDrvLock(p.role==='truck');
     if(fresh)logEvt('login',user).catch(function(){});
     COLS.forEach(function(n){
       if(n==='banks')return;
@@ -656,6 +659,19 @@ function callAdmin(body){
   });
 }
 
+/* truck screen: no pinch/double-tap zoom, vertical scrolling only */
+var VP0=null,gsBound=false;
+function setDrvLock(on){
+  try{
+    document.body.classList.toggle('drvmode',!!on);
+    var m=document.querySelector('meta[name=viewport]');
+    if(m){if(VP0===null)VP0=m.getAttribute('content')||'';
+      m.setAttribute('content',on?'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover':VP0)}
+    if(on&&!gsBound){gsBound=true;
+      ['gesturestart','gesturechange','gestureend'].forEach(function(ev){document.addEventListener(ev,function(e){if(document.body.classList.contains('drvmode'))e.preventDefault()},{passive:false})});
+      document.addEventListener('touchmove',function(e){if(document.body.classList.contains('drvmode')&&e.touches&&e.touches.length>1)e.preventDefault()},{passive:false})}
+  }catch(e){}
+}
 function buildDriverShell(){
   root.innerHTML='<div class="drvapp"><header class="drvbar"><div><span class="co2">UdonSiripisan Part.,Ltd.</span><b>คลังสินค้าและรถร่วม</b></div><div class="drvbtns"><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button type="button" data-act="logout">ออกจากระบบ</button></div></header><div class="banner" id="banner" hidden></div><main id="view"></main></div>';
 }
