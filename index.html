@@ -269,7 +269,10 @@ input.csin{color:#0b5d2a;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}}
 :root[data-theme="dark"]{--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}
 
-body.drvmode,body.drvmode *{touch-action:pan-y}
+body.drvmode,body.drvmode *,body.loginmode,body.loginmode *{touch-action:pan-y}
+body.loginmode{overflow-x:hidden;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+body.loginmode input,body.loginmode select{font-size:16px}
+.login{min-height:100vh;min-height:100dvh;display:grid;place-items:center}
 html:has(body.drvmode){overflow-x:hidden;overscroll-behavior-x:none}
 body.drvmode{overflow-x:hidden;overscroll-behavior-x:none;background:var(--bg);-webkit-text-size-adjust:100%}
 body.drvmode input,body.drvmode select{font-size:16px}
@@ -614,6 +617,7 @@ function doLogout(){
   var s=p.then(function(){return sb.auth.signOut()});resetState();render();return s;
 }
 function renderLogin(msg){
+  setLock('login');
   var old=$('#loginform');
   if(old){if(msg){var e0=$('#lerr');e0.textContent=msg;e0.hidden=false}return}
   root.innerHTML='<div class="login"><div class="card panel"><p class="co2">UdonSiripisan Part.,Ltd.</p><h1>คลังสินค้าและรถร่วม</h1><p class="muted" style="margin:0">เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่าน</p>'+
@@ -659,19 +663,22 @@ function callAdmin(body){
   });
 }
 
-/* truck screen: no pinch/double-tap zoom, vertical scrolling only */
+/* login page and truck screen: no pinch/double-tap zoom, vertical scrolling only */
 var VP0=null,gsBound=false;
-function setDrvLock(on){
+function setLock(mode){
   try{
-    document.body.classList.toggle('drvmode',!!on);
+    document.body.classList.toggle('drvmode',mode==='drv');
+    document.body.classList.toggle('loginmode',mode==='login');
     var m=document.querySelector('meta[name=viewport]');
     if(m){if(VP0===null)VP0=m.getAttribute('content')||'';
-      m.setAttribute('content',on?'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover':VP0)}
-    if(on&&!gsBound){gsBound=true;
-      ['gesturestart','gesturechange','gestureend'].forEach(function(ev){document.addEventListener(ev,function(e){if(document.body.classList.contains('drvmode'))e.preventDefault()},{passive:false})});
-      document.addEventListener('touchmove',function(e){if(document.body.classList.contains('drvmode')&&e.touches&&e.touches.length>1)e.preventDefault()},{passive:false})}
+      m.setAttribute('content',mode?'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover':VP0)}
+    if(mode&&!gsBound){gsBound=true;
+      var lk=function(){return document.body.classList.contains('drvmode')||document.body.classList.contains('loginmode')};
+      ['gesturestart','gesturechange','gestureend'].forEach(function(ev){document.addEventListener(ev,function(e){if(lk())e.preventDefault()},{passive:false})});
+      document.addEventListener('touchmove',function(e){if(lk()&&e.touches&&e.touches.length>1)e.preventDefault()},{passive:false})}
   }catch(e){}
 }
+function setDrvLock(on){setLock(on?'drv':'')}
 function buildDriverShell(){
   root.innerHTML='<div class="drvapp"><header class="drvbar"><div><span class="co2">UdonSiripisan Part.,Ltd.</span><b>คลังสินค้าและรถร่วม</b></div><div class="drvbtns"><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button type="button" data-act="logout">ออกจากระบบ</button></div></header><div class="banner" id="banner" hidden></div><main id="view"></main></div>';
 }
