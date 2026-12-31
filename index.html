@@ -3359,8 +3359,8 @@ function drvCard(r,num,keep,latest){
   var rest=(r.product==='cement'&&itemsText(r)?'<div class="drv-jm">'+esc(itemsText(r))+'</div>':'')+
     '<div class="drv-jr">'+esc(r.route||'–')+'</div>'+
     '<div class="drv-wm"><span>'+(W(r,'out')?fm(W(r,'out'))+' ตัน':'–')+(ex.length?' <small>· '+ex.join(' · ')+'</small>':'')+'</span><b>฿ '+fm(net)+'</b></div>';
-  if(latest)return '<div class="drv-row drv-trip"><div class="drv-h1"><b>'+esc(fmtDate(r.date))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+rest+'<div class="drv-h1 drv-stl">'+st+jst+'</div></div>';
-  return '<div class="drv-row drv-trip"><div class="drv-h1"><span class="drv-tn">เที่ยว #'+num+'</span><b>'+esc(fmtDate(r.date))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+st+jst+'</div>'+rest+'</div>'
+  if(latest)return '<div class="drv-row drv-trip"><div class="drv-h1"><b>'+esc(fmtDT(r.date,r.time))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+rest+'<div class="drv-h1 drv-stl">'+st+jst+'</div></div>';
+  return '<div class="drv-row drv-trip"><div class="drv-h1"><span class="drv-tn">เที่ยว #'+num+'</span><b>'+esc(fmtDT(r.date,r.time))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+st+jst+'</div>'+rest+'</div>'
 }
 /* full page (not a pop-up) listing one product's trips for the shown month */
 function drvListHtml(tid,product){
