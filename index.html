@@ -3236,13 +3236,6 @@ function drvHtml(tid,preview){
     h+='</div>';
   });
   h+='<p class="drv-msg" id="drvmsg" role="status">'+esc(F.drvNote||'')+'</p></section>';
-  var rec=mon.slice().sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))}),keepF=1-cfg().fee/100;
-  h+='<section class="drv-card"><h2>เที่ยวงานเดือนนี้ <small>('+rec.length+')</small></h2>';
-  if(!rec.length)h+='<p class="muted drv-empty">ยังไม่มีเที่ยวงานในเดือนนี้</p>';
-  h+='<div class="drv-tl">';
-  rec.forEach(function(r,k){h+=drvCard(r,rec.length-k,keepF)});
-  h+='</div>';
-  h+='</section>';
   return h;
 }
 
