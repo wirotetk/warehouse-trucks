@@ -297,7 +297,7 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .drv-jh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.drv-jr{font-size:1.05rem;font-weight:600;margin-top:4px;overflow-wrap:anywhere}.drv-jm{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
 .drv-ok{margin-top:6px;color:var(--ok);font-weight:600;font-size:.9rem}
 .drv-row{border-top:1px solid var(--line);padding:10px 0}.drv-row:first-of-type{border-top:0}.drv-row .ok{color:var(--ok)}.drv-row .warn{color:var(--warn)}
-.drv-tl .drv-row{display:flex;flex-direction:column;gap:2px}.drv-wm{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:1.05rem}.drv-wm b{font-size:1.15rem}.drv-back{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:center;font-weight:700;padding:12px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);margin:0 0 10px}.drv-back:last-child{margin:12px 0 0}.drv-sumline{margin:0 0 8px;color:var(--muted)}.drv-tn{font-weight:700;font-size:1rem;color:var(--ink)}.drv-sum{border-top:2px solid var(--line);padding:10px 0 0;margin-top:4px}
+.drv-tl .drv-row{display:flex;flex-direction:column;gap:2px}.drv-wm{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:1.05rem}.drv-wm b{font-size:1.15rem}.drv-back{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:center;font-weight:700;padding:12px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);margin:0 0 10px}.drv-back:last-child{margin:12px 0 0}.drv-sumline{margin:0 0 8px;font-size:1.05rem}.drv-sumline b{font-weight:700}.drv-hr{border:0;border-top:2px solid var(--ink);margin:6px 0 10px;opacity:.55}.drv-tn{font-weight:700;font-size:1rem;color:var(--ink)}.drv-sum{border-top:2px solid var(--line);padding:10px 0 0;margin-top:4px}
 .drv-empty{margin:4px 0}.drv-msg{margin:8px 0 0;font-size:.9rem;color:var(--ok)}
 .bigbtn{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font-size:1.25rem;font-weight:700;color:#fff;cursor:pointer;margin-top:10px;padding:10px}
 .bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
@@ -3256,7 +3256,7 @@ function drvListHtml(tid,product){
   var rows=S.dispatches.filter(function(r){return r.truckId===tid&&!r.otherCarrier&&r.product===product&&String(r.date||'').slice(0,7)===mk}).sort(function(a,b){return String(a.date+(a.time||'')).localeCompare(String(b.date+(b.time||'')))});
   var n=rows.length,tot=0;rows.forEach(function(r){tot+=(+r.freight||0)*keep});
   var h='<section class="drv-card"><button type="button" class="drv-back" data-act="drvBack">‹ กลับ</button><h2>'+esc(pOf(product).name)+' · '+esc(fmtMonth(mk))+'</h2>';
-  h+='<p class="drv-sumline">'+n+' เที่ยว'+(n?' · ฿ '+fm(tot):'')+'</p><div class="drv-tl">';
+  h+='<p class="drv-sumline"><b>ยอดรวม '+n+' เที่ยว '+fm(tot)+' บาท</b></p><hr class="drv-hr"><div class="drv-tl">';
   if(!n)h+='<p class="muted drv-empty">ไม่มีเที่ยวงานในเดือนนี้</p>';
   rows.slice().reverse().forEach(function(r,k){h+=drvCard(r,n-k,keep)});
   return h+'</div><button type="button" class="drv-back" data-act="drvBack">‹ กลับ</button></section>'}
