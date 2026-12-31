@@ -302,6 +302,9 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
 .bigbtn:disabled{opacity:.55;cursor:default}
 .drv-conf p{margin:10px 0 0;font-weight:600}
+button.drv-stat{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0;border-left:5px solid var(--cement);width:100%}button.drv-stat.ceramic{border-left-color:#e8860b}
+.drv-tt{max-width:100%;overflow-x:hidden}.drv-tt table{width:100%;table-layout:auto;font-size:.72rem;border-collapse:collapse}.drv-tt th,.drv-tt td{padding:6px 3px;overflow-wrap:break-word;vertical-align:top;white-space:normal;line-height:1.3}
+.drv-tt td:nth-child(1),.drv-tt td.num{white-space:nowrap}.drv-tt th small{font-weight:400}.drv-tt tr.tot td{border-top:2px solid var(--line)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -3099,10 +3102,11 @@ function drvHtml(tid,preview){
   var h='';
   if(preview)h+='<div class="drv-prev">ตัวอย่างหน้าจอที่รถร่วมจะเห็น (ดูอย่างเดียว ปุ่มกดไม่ได้)</div>';
   h+='<div class="drv-who"><b>'+esc(t?t.plate:'–')+'</b><span>'+esc(t&&t.driver?t.driver:'')+'</span></div>';
+  var keep=1-cfg().fee/100,netOf=function(v){return v*keep};
   h+='<section class="drv-card"><div class="drv-mnav"><button class="drv-nb" data-act="drvPrev" aria-label="เดือนก่อน">‹</button><h2>'+esc(fmtMonth(mk))+'</h2><button class="drv-nb" data-act="drvNext" aria-label="เดือนถัดไป">›</button></div>'+
-    '<div class="drv-stats"><div class="drv-stat cement"><span>ปูนซีเมนต์ถุง</span><b>'+cem.length+' <small>เที่ยว</small></b><em>'+fm(ton(cem))+' ตัน</em></div>'+
-    '<div class="drv-stat ceramic"><span>เซรามิก</span><b>'+cer.length+' <small>เที่ยว</small></b><em>'+fm(ton(cer))+' ตัน</em></div></div>'+
-    '<div class="drv-inc"><span>ค่าขนส่งรวมเดือนนี้</span><b>฿ '+fm(all)+'</b><em>ก่อนหักค่าดำเนินการและรายการอื่น · อนุมัติแล้ว ฿ '+fm(apv)+' · รอตรวจสอบ ฿ '+fm(all-apv)+'</em></div></section>';
+    '<div class="drv-stats"><button type="button" class="drv-stat cement" data-act="drvList" data-p="cement"><span>ปูนซีเมนต์ถุง</span><b>'+cem.length+' <small>เที่ยว</small></b><em>แตะเพื่อดูรายการ</em></button>'+
+    '<button type="button" class="drv-stat ceramic" data-act="drvList" data-p="ceramic"><span>เซรามิก</span><b>'+cer.length+' <small>เที่ยว</small></b><em>แตะเพื่อดูรายการ</em></button></div>'+
+    '<div class="drv-inc"><span>ค่าขนส่งที่จะได้รับเดือนนี้</span><b>฿ '+fm(netOf(all))+'</b><em>หลังหักค่าดำเนินการ '+nf(cfg().fee)+'% (ยังไม่รวมรายการหักอื่น เช่น น้ำมัน GPS) · อนุมัติแล้ว ฿ '+fm(netOf(apv))+' · รอตรวจสอบ ฿ '+fm(netOf(all-apv))+'</em></div></section>';
   var todo=mine.filter(function(r){return r.acceptRequired&&!r.unloadedAt}).sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))});
   h+='<section class="drv-card"><h2>งานที่ต้องดำเนินการ</h2>';
   if(!todo.length)h+='<p class="muted drv-empty">ไม่มีงานค้าง</p>';
@@ -3129,8 +3133,20 @@ function drvHtml(tid,preview){
   return h;
 }
 
+function drvTrips(tid,product){
+  var mk=drvMonthKey(),keep=1-cfg().fee/100;
+  var rows=S.dispatches.filter(function(r){return r.truckId===tid&&!r.otherCarrier&&r.product===product&&String(r.date||'').slice(0,7)===mk}).sort(function(a,b){return String(a.date+(a.time||'')).localeCompare(String(b.date+(b.time||'')))});
+  var tot=0,h='<div class="drv-tt"><table><thead><tr><th>วันที่จัดงาน</th><th>สินค้า</th><th>ประเภทสินค้า</th><th>ต้นทาง-ปลายทาง</th><th class="num">ค่าขนส่งที่จะได้รับ<br><small>(หัก '+esc(nf(cfg().fee))+'%)</small></th></tr></thead><tbody>';
+  if(!rows.length)h+='<tr><td colspan="5" class="muted">ไม่มีเที่ยวงานในเดือนนี้</td></tr>';
+  rows.forEach(function(r){var n=(+r.freight||0)*keep;tot+=n;h+='<tr><td>'+esc(fmtDate(r.date))+'</td><td>'+esc(pName(r))+'</td><td>'+esc(product==='cement'?itemsText(r):'-')+'</td><td>'+esc(r.route||'–')+'</td><td class="num"><b>'+fm(n)+'</b></td></tr>'});
+  if(rows.length)h+='<tr class="tot"><td colspan="4">รวม '+rows.length+' เที่ยว</td><td class="num"><b>'+fm(tot)+'</b></td></tr>';
+  h+='</tbody></table></div>';
+  openModal('เที่ยวงานขนส่ง · '+fmtMonth(mk),h,{submit:'ปิด',onSubmit:function(){return null}});
+  var c=document.querySelector('.scrim footer .btn[data-close]');if(c)c.remove();
+}
 function drvActions(host,getTid,preview,rerender){
   return function(a,t){
+    if(a==='drvList'){drvTrips(getTid(),t.dataset.p);return}
     if(a==='drvPrev'||a==='drvNext'){F.drvNote='';F.drvM=drvShift(drvMonthKey(),a==='drvPrev'?-1:1);F.drvArm=null;rerender();return}
     if(preview)return;
     if(a==='drvArm'){F.drvNote='';F.drvArm=t.dataset.id;rerender();return}
