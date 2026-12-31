@@ -279,7 +279,7 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .drvapp{min-height:100vh}
 .drvbar{background:var(--side,#0b2a63);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
 .drvbar .co2{display:block;font-size:.7rem;opacity:.8;margin:0}.drvbar b{font-size:1.05rem}
-.drvbtns{display:flex;gap:8px;flex-wrap:wrap}.drvbtns button{cursor:pointer;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:.85rem}
+.drvbar{flex-wrap:nowrap}.drvbar>div:first-child{min-width:0}.drvbtns{display:flex;gap:10px;flex:none}.drvbtns .drvic{width:42px;height:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0}.drvbtns .drvic svg{display:block}.drvbtns button{cursor:pointer;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:.85rem}
 .drvapp main{max-width:560px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
 .drv{display:block;max-width:100%}.drv *{min-width:0;box-sizing:border-box}
 .drv-frame{max-width:420px;border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--bg)}
@@ -702,7 +702,7 @@ function setLock(mode){
 }
 function setDrvLock(on){setLock(on?'drv':'')}
 function buildDriverShell(){
-  root.innerHTML='<div class="drvapp"><header class="drvbar"><div><span class="co2">UdonSiripisan Part.,Ltd.</span><b>คลังสินค้าและรถร่วม</b></div><div class="drvbtns"><button data-act="chpw">เปลี่ยนรหัสผ่าน</button><button type="button" data-act="logout">ออกจากระบบ</button></div></header><div class="banner" id="banner" hidden></div><main id="view"></main></div>';
+  root.innerHTML='<div class="drvapp"><header class="drvbar"><div><span class="co2">UdonSiripisan Part.,Ltd.</span><b>คลังสินค้าและรถร่วม</b></div><div class="drvbtns"><button type="button" class="drvic" data-act="chpw" aria-label="เปลี่ยนรหัสผ่าน" title="เปลี่ยนรหัสผ่าน"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg></button><button type="button" class="drvic" data-act="logout" aria-label="ออกจากระบบ" title="ออกจากระบบ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></button></div></header><div class="banner" id="banner" hidden></div><main id="view"></main></div>';
 }
 /* settings: logins for joint-hire truck drivers, each bound to one truck */
 function vSetTruckUsers(host){
