@@ -3236,32 +3236,33 @@ function drvHtml(tid,preview){
     h+='</div>';
   });
   h+='<p class="drv-msg" id="drvmsg" role="status">'+esc(F.drvNote||'')+'</p></section>';
-  var rec=mon.slice().sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))});
+  var rec=mon.slice().sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))}),keepF=1-cfg().fee/100;
   h+='<section class="drv-card"><h2>เที่ยวงานเดือนนี้ <small>('+rec.length+')</small></h2>';
   if(!rec.length)h+='<p class="muted drv-empty">ยังไม่มีเที่ยวงานในเดือนนี้</p>';
-  rec.forEach(function(r){
-    h+='<div class="drv-row"><div><b>'+esc(fmtDate(r.date))+'</b> <span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
-      '<div class="drv-jr">'+esc(r.route||'–')+'</div><div class="drv-jm">'+(r.weight?fm(r.weight)+' ตัน · ':'')+'฿ '+fm(r.freight)+' · '+(r.approved?'<span class="ok">อนุมัติแล้ว</span>':'<span class="warn">รอตรวจสอบ</span>')+(r.acceptRequired?' · '+(r.unloadedAt?'ลงสินค้าแล้ว':(r.acceptedAt?'รับงานแล้ว':'รอรับงาน')):'')+'</div></div>';
-  });
+  h+='<div class="drv-tl">';
+  rec.forEach(function(r,k){h+=drvCard(r,rec.length-k,keepF)});
+  h+='</div>';
   h+='</section>';
   return h;
 }
 
+function drvCard(r,num,keep){
+  var net=(+r.freight||0)*keep,st=r.approved?'<span class="ok">อนุมัติแล้ว</span>':(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate?'<span class="warn">รอตรวจสอบ</span>':'<span class="warn">รอรับคืนเอกสาร</span>');
+  return '<div class="drv-row drv-trip"><div class="drv-tn">เที่ยว #'+num+'</div>'+
+    '<div><b>'+esc(fmtDate(r.date))+'</b> <span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
+    (r.product==='cement'?'<div class="drv-jm">ประเภทสินค้า '+esc(itemsText(r)||'–')+'</div>':'')+
+    '<div class="drv-jm">น้ำหนัก '+(r.weight?fm(r.weight)+' ตัน':'–')+'</div>'+
+    '<div class="drv-jr">'+esc(r.route||'–')+'</div>'+
+    '<div class="drv-jm">ค่าขนส่งที่ได้รับ <b>฿ '+fm(net)+'</b> <small>(หัก '+esc(nf(cfg().fee))+'%)</small></div>'+
+    '<div class="drv-jm">สถานะเอกสาร '+st+'</div>'+
+    (r.acceptRequired?'<div class="drv-jm">สถานะงาน '+(r.unloadedAt?'ลงสินค้าแล้ว':(r.acceptedAt?'รับงานแล้ว':'รอรับงาน'))+'</div>':'')+'</div>'}
 function drvTrips(tid,product){
   var mk=drvMonthKey(),keep=1-cfg().fee/100;
   var rows=S.dispatches.filter(function(r){return r.truckId===tid&&!r.otherCarrier&&r.product===product&&String(r.date||'').slice(0,7)===mk}).sort(function(a,b){return String(a.date+(a.time||'')).localeCompare(String(b.date+(b.time||'')))});
   var n=rows.length,tot=0,h='<div class="drv-tl">';
   rows.forEach(function(r){tot+=(+r.freight||0)*keep});
   if(!n)h+='<p class="muted drv-empty">ไม่มีเที่ยวงานในเดือนนี้</p>';
-  rows.slice().reverse().forEach(function(r,k){
-    var net=(+r.freight||0)*keep,st=r.approved?'<span class="ok">อนุมัติแล้ว</span>':(r.docReturnedAt||r.docReceivedAt?'<span class="warn">รอตรวจสอบ</span>':'<span class="warn">รอรับคืนเอกสาร</span>');
-    h+='<div class="drv-row drv-trip"><div class="drv-tn">เที่ยว #'+(n-k)+'</div>'+
-      '<div><b>'+esc(fmtDate(r.date))+'</b> <span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
-      (product==='cement'?'<div class="drv-jm">ประเภทสินค้า '+esc(itemsText(r)||'–')+'</div>':'')+
-      '<div class="drv-jm">น้ำหนัก '+(r.weight?fm(r.weight)+' ตัน':'–')+'</div>'+
-      '<div class="drv-jr">'+esc(r.route||'–')+'</div>'+
-      '<div class="drv-jm">ค่าขนส่งที่ได้รับ <b>฿ '+fm(net)+'</b> <small>(หัก '+esc(nf(cfg().fee))+'%)</small></div>'+
-      '<div class="drv-jm">สถานะเอกสาร '+st+'</div></div>'});
+  rows.slice().reverse().forEach(function(r,k){h+=drvCard(r,n-k,keep)});
   if(n)h+='<div class="drv-trip drv-sum">รวม '+n+' เที่ยว · ค่าขนส่งที่จะได้รับ <b>฿ '+fm(tot)+'</b></div>';
   h+='</div>';
   openModal('เที่ยวงานขนส่ง · '+fmtMonth(mk),h,{submit:'ปิด',onSubmit:function(){return null}});
