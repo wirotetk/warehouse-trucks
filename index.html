@@ -1149,6 +1149,12 @@ function vDispatch(host){
     var qc=[{h:'ลำดับ',f:function(q){return '<b>'+(w.indexOf(q)+1)+'</b>'}},
       {h:'รถร่วม',f:function(q){return '<b>'+esc(q.plate||'–')+'</b><span class="sub nw">'+esc(q.driver||'')+'</span>'}},
       {h:'ลงคิวเมื่อ',f:function(q){return esc(fmtTs(q.queuedAt))+'<span class="sub nw">รอมาแล้ว '+esc(waitText(q.queuedAt))+'</span>'}},
+      {h:'ตำแหน่งตอนลงคิว',f:function(q){
+        if(q.lat==null||q.lng==null)return '<span class="chip off">ไม่มีตำแหน่ง</span>';
+        var w=whCfg(),link=' <a href="'+mapLink(q.lat,q.lng)+'" target="_blank" rel="noopener">แผนที่</a>';
+        if(!w.ok)return 'ยังไม่ตั้งพิกัดคลัง'+link;
+        var m=distKm(w.lat,w.lng,q.lat,q.lng)*1000,inn=m<=w.radiusM;
+        return '<span class="chip '+(inn?'ok':'bad')+'">'+(inn?'อยู่ในคลัง':'นอกคลัง')+'</span><span class="sub nw">ห่างคลัง '+(m<1000?Math.round(m)+' ม.':nf(m/1000)+' กม.')+link+'</span>'}},
       {h:'สถานะ',f:function(){return '<span class="chip warn">รอรับงาน</span>'}},
       {h:'',cls:'actions',f:function(q){return canQ?'<button class="btn sm primary" data-act="qpay" data-id="'+q.id+'">บันทึกจ่ายสินค้า</button><button class="btn sm" data-act="qdel" data-id="'+q.id+'">เอาออกจากคิว</button>':''}}];
     return '<header><h3>คิวรับงานที่คลังอุดรธานี ('+w.length+' คัน)</h3></header><p class="muted small" style="margin:0 12px 8px">รถร่วมที่ถึงคลังและกดลงคิวจากมือถือ เรียงตามเวลาที่ลงคิว · เมื่อบันทึกจ่ายสินค้าให้รถคันนั้น ระบบจะเอาออกจากคิวให้เอง</p>'+tbl(qc,w,{empty:'ยังไม่มีรถร่วมรอคิว'})}
