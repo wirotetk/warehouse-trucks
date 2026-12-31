@@ -302,6 +302,7 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .bigbtn{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font-size:1.25rem;font-weight:700;color:#fff;cursor:pointer;margin-top:10px;padding:10px}
 .bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
 .bigbtn.queue{background:#1f5fbf}
+.drv-q .drv-ql{font-size:.95rem;color:var(--ink)}.drv-q .drv-qw{font-size:1rem;font-weight:700;color:var(--ink)}.drv-q em .chip{margin-right:6px}
 #vq{margin-bottom:12px}
 .drv-q{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.drv-q span{font-size:.9rem;color:var(--muted)}.drv-q b{font-size:1.5rem}.drv-q em{flex-basis:100%;font-style:normal;font-size:.85rem;color:var(--muted)}
 .bigbtn:disabled{opacity:.55;cursor:default}
@@ -614,6 +615,7 @@ function enter(au,fresh){
         schedule();
       },function(){slow=true;schedule()});
     });
+    if(p.role==='truck')sb.rpc('truck_cfg').then(function(r){if(r&&r.data){S.config=Object.assign({},r.data);schedule()}},function(){});
     if(p.role!=='truck')db.doc('config/main').onSnapshot(function(s){S.config=s.exists?Object.assign({},s.data()):{};schedule()},function(){});
     setTimeout(function(){if(user&&!allLoaded()){slow=true;schedule()}},10000);
     if(p.role!=='truck')setTimeout(function(){try{dbCheck()}catch(e){}},5000);
@@ -3232,33 +3234,45 @@ function drvHtml(tid,preview){
   var mon=mine.filter(function(r){return String(r.date||'').slice(0,7)===mk});
   var cem=mon.filter(function(r){return r.product==='cement'}),cer=mon.filter(function(r){return r.product==='ceramic'});
   var tot=function(a){return a.reduce(function(s,r){return s+(+r.freight||0)},0)};
-  var ton=function(a){return a.reduce(function(s,r){return s+(+r.weight||0)},0)};
   var apv=tot(mon.filter(function(r){return r.approved})),all=tot(mon);
-  var h='';
-  if(preview)h+='<div class="drv-prev">ตัวอย่างหน้าจอที่รถร่วมจะเห็น (ดูอย่างเดียว ปุ่มกดไม่ได้)</div>';
-  h+='<div class="drv-who"><b>'+esc(t?t.plate:'–')+'</b><span>'+esc(t&&t.driver?t.driver:'')+'</span></div>';
+  var head='';
+  if(preview)head+='<div class="drv-prev">ตัวอย่างหน้าจอที่รถร่วมจะเห็น (ดูอย่างเดียว ปุ่มกดไม่ได้)</div>';
+  head+='<div class="drv-who"><b>'+esc(t?t.plate:'–')+'</b><span>'+esc(t&&t.driver?t.driver:'')+'</span></div>';
   var keep=1-cfg().fee/100,netOf=function(v){return v*keep};
-  h+='<section class="drv-card"><div class="drv-mnav"><button class="drv-nb" data-act="drvPrev" aria-label="เดือนก่อน">‹</button><h2>'+esc(fmtMonth(mk))+'</h2><button class="drv-nb" data-act="drvNext" aria-label="เดือนถัดไป">›</button></div>'+
+  var month='<section class="drv-card"><div class="drv-mnav"><button class="drv-nb" data-act="drvPrev" aria-label="เดือนก่อน">‹</button><h2>'+esc(fmtMonth(mk))+'</h2><button class="drv-nb" data-act="drvNext" aria-label="เดือนถัดไป">›</button></div>'+
     '<div class="drv-stats"><button type="button" class="drv-stat cement" data-act="drvList" data-p="cement"><span>ปูนซีเมนต์ถุง</span><b>'+cem.length+' <small>เที่ยว</small></b><em>แตะเพื่อดูรายการ</em></button>'+
     '<button type="button" class="drv-stat ceramic" data-act="drvList" data-p="ceramic"><span>เซรามิก</span><b>'+cer.length+' <small>เที่ยว</small></b><em>แตะเพื่อดูรายการ</em></button></div>'+
     '<div class="drv-inc"><span>ค่าขนส่งที่จะได้รับเดือนนี้</span><b>฿ '+fm(netOf(all))+'</b><em>อนุมัติแล้ว ฿ '+fm(netOf(apv))+' · รอตรวจสอบ ฿ '+fm(netOf(all-apv))+'</em></div></section>';
+  /* open jobs to accept / confirm unloading: shown only when such jobs exist (the setting is off today) */
   var todo=mine.filter(function(r){return r.acceptRequired&&!r.unloadedAt}).sort(function(a,b){return String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))});
-  h+='<section class="drv-card"><h2>งานที่ต้องดำเนินการ</h2>';
-  if(!todo.length)h+='<p class="muted drv-empty">ไม่มีงานค้าง</p>';
+  var jobs='';
+  if(todo.length||F.drvNote){
+  jobs+='<section class="drv-card"><h2>งานที่ต้องดำเนินการ</h2>';
   todo.forEach(function(r){
     var arm=F.drvArm===r.id;var acc=!!r.acceptedAt;
-    h+='<div class="drv-job"><div class="drv-jh"><b>'+esc(fmtDate(r.date))+(r.time?' · '+esc(String(r.time).replace(':','.'))+' น.':'')+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
+    jobs+='<div class="drv-job"><div class="drv-jh"><b>'+esc(fmtDate(r.date))+(r.time?' · '+esc(String(r.time).replace(':','.'))+' น.':'')+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
       '<div class="drv-jr">'+esc(r.route||'–')+'</div><div class="drv-jm">'+(r.weight?fm(r.weight)+' ตัน':'')+(r.transportDoc?' · Shipment '+esc(r.transportDoc):'')+'</div>';
-    if(acc)h+='<div class="drv-ok">รับงานแล้ว '+esc(fmtTs(r.acceptedAt))+'</div>';
+    if(acc)jobs+='<div class="drv-ok">รับงานแล้ว '+esc(fmtTs(r.acceptedAt))+'</div>';
     var kind=acc?'drvUnload':'drvAccept',label=acc?'ถึงปลายทาง · ลงสินค้าแล้ว':'รับงาน',cls=acc?'arrive':'go';
-    if(preview)h+='<button class="bigbtn '+cls+'" disabled>'+label+'</button>';
-    else if(arm)h+='<div class="drv-conf"><p>'+(acc?'ยืนยันว่าถึงปลายทางและลงสินค้าเรียบร้อยแล้ว?':'ยืนยันรับงานเที่ยวนี้?')+'</p><button class="bigbtn '+cls+'" data-act="'+kind+'" data-id="'+r.id+'">ยืนยัน</button><button class="bigbtn plain" data-act="drvNo">ยกเลิก</button></div>';
-    else h+='<button class="bigbtn '+cls+'" data-act="drvArm" data-id="'+r.id+'">'+label+'</button>';
-    h+='</div>';
+    if(preview)jobs+='<button class="bigbtn '+cls+'" disabled>'+label+'</button>';
+    else if(arm)jobs+='<div class="drv-conf"><p>'+(acc?'ยืนยันว่าถึงปลายทางและลงสินค้าเรียบร้อยแล้ว?':'ยืนยันรับงานเที่ยวนี้?')+'</p><button class="bigbtn '+cls+'" data-act="'+kind+'" data-id="'+r.id+'">ยืนยัน</button><button class="bigbtn plain" data-act="drvNo">ยกเลิก</button></div>';
+    else jobs+='<button class="bigbtn '+cls+'" data-act="drvArm" data-id="'+r.id+'">'+label+'</button>';
+    jobs+='</div>';
   });
-  h+='<p class="drv-msg" id="drvmsg" role="status">'+esc(F.drvNote||'')+'</p></section>';
-  h+=drvQueueHtml(tid,preview);
-  return h;
+  jobs+='<p class="drv-msg" id="drvmsg" role="status">'+esc(F.drvNote||'')+'</p></section>';}
+  /* order: latest trip first, then the queue card; a truck that is waiting in the queue gets the queue card on top */
+  var latest=drvLatestHtml(mine,keep),queue=drvQueueHtml(tid,preview);
+  var waiting=qWait().some(function(q){return q.truckId===tid});
+  return head+(waiting?queue+latest:latest+queue)+month+jobs;
+}
+/* latest trip (newest by date and time), numbered like the list page: Nth trip of that product in its month */
+function drvLatestHtml(mine,keep){
+  var h='<section class="drv-card"><h2>เที่ยวงานขนส่งล่าสุด</h2>';
+  var r=mine.slice().sort(function(a,b){return String((b.date||'')+(b.time||'')).localeCompare(String((a.date||'')+(a.time||'')))||String(b.recordedAt||'').localeCompare(String(a.recordedAt||''))})[0];
+  if(!r)return h+'<p class="muted drv-empty">ยังไม่มีเที่ยวงาน</p></section>';
+  var mk=String(r.date||'').slice(0,7);
+  var same=mine.filter(function(x){return x.product===r.product&&String(x.date||'').slice(0,7)===mk}).sort(function(a,b){return String((a.date||'')+(a.time||'')).localeCompare(String((b.date||'')+(b.time||'')))});
+  return h+'<div class="drv-tl">'+drvCard(r,same.indexOf(r)+1,keep)+'</div></section>';
 }
 /* Udon Thani warehouse queue: the truck taps once on arrival, staff see the order in the dispatch menu */
 function waitText(iso){var m=Math.max(0,Math.floor((Date.now()-new Date(iso).getTime())/60000));if(isNaN(m))return '–';if(m<60)return m+' นาที';var h=Math.floor(m/60);return h+' ชม. '+(m%60)+' นาที'}
@@ -3267,7 +3281,10 @@ function drvQueueHtml(tid,preview){
   var w=qWait(),mine=null,pos=0;w.forEach(function(q,i){if(q.truckId===tid){mine=q;pos=i+1}});
   var h='<section class="drv-card"><h2>คิวรอรับงานที่คลังอุดรธานี</h2>';
   if(mine){
-    h+='<div class="drv-q in"><span>คุณอยู่ในคิว</span><b>ลำดับที่ '+pos+'</b><em>จากรถที่รอทั้งหมด '+w.length+' คัน · ลงคิวเมื่อ '+esc(fmtTs(mine.queuedAt))+'</em></div>';
+    var w0=whCfg(),loc='';
+    if(mine.lat==null||mine.lng==null)loc='ไม่มีตำแหน่งตอนลงคิว';
+    else if(w0.ok){var km=distKm(w0.lat,w0.lng,mine.lat,mine.lng),inn=km*1000<=w0.radiusM;loc='<span class="chip '+(inn?'ok':'bad')+'">'+(inn?'อยู่ในคลัง':'อยู่นอกคลัง')+'</span> ห่างคลัง '+nf(km)+' กม.'}
+    h+='<div class="drv-q in"><span>คุณอยู่ในคิว</span><b>ลำดับที่ '+pos+'</b>'+(loc?'<em class="drv-ql">'+loc+'</em>':'')+'<em class="drv-qw">รอมาแล้ว '+esc(waitText(mine.queuedAt))+'</em><em>จากรถที่รอทั้งหมด '+w.length+' คัน · ลงคิวเมื่อ '+esc(fmtTs(mine.queuedAt))+'</em></div>';
     if(preview)h+='<button class="bigbtn plain" disabled>ยกเลิกคิว</button>';
     else if(F.drvQArm==='cancel')h+='<div class="drv-conf"><p>ยืนยันยกเลิกคิวของคุณ?</p><button class="bigbtn plain" data-act="drvQCancel" data-id="'+mine.id+'">ยืนยันยกเลิกคิว</button><button class="bigbtn go" data-act="drvQNo">ไม่ยกเลิก</button></div>';
     else h+='<button class="bigbtn plain" data-act="drvQArm" data-p="cancel">ยกเลิกคิว</button>';
@@ -3343,7 +3360,9 @@ function drvActions(host,getTid,preview,rerender){
 function vDriver(host){
   F.drvList=null;
   host.innerHTML='<div class="drv" id="drvbody"></div>';
+  if(F.drvTimer)clearInterval(F.drvTimer);F.drvTimer=setInterval(function(){if(!$('#drvbody')){clearInterval(F.drvTimer);return}if(!F.drvList&&!F.drvQArm&&!F.drvArm&&qWait().some(function(q){return q.truckId===user.truckId}))upd()},60000);
   function update(){var tid=user.truckId||'';$('#drvbody').innerHTML=tid?drvHtml(tid,false):'<p class="drv-empty muted">บัญชีนี้ยังไม่ได้ผูกกับทะเบียนรถ ติดต่อผู้ดูแลระบบ</p>'}
+  var upd=update;
   return {guard:false,update:update,act:drvActions(host,function(){return user.truckId},false,update)};
 }
 /* admin: pick a truck and see its screen (view only) */
