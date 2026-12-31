@@ -297,6 +297,7 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .drv-jh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.drv-jr{font-size:1.05rem;font-weight:600;margin-top:4px;overflow-wrap:anywhere}.drv-jm{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
 .drv-ok{margin-top:6px;color:var(--ok);font-weight:600;font-size:.9rem}
 .drv-row{border-top:1px solid var(--line);padding:10px 0}.drv-row:first-of-type{border-top:0}.drv-row .ok{color:var(--ok)}.drv-row .warn{color:var(--warn)}
+.drv-tl .drv-row{display:flex;flex-direction:column;gap:2px}.drv-tn{font-weight:700;font-size:1rem;color:var(--ink)}.drv-sum{border-top:2px solid var(--line);padding:10px 0 0;margin-top:4px}
 .drv-empty{margin:4px 0}.drv-msg{margin:8px 0 0;font-size:.9rem;color:var(--ok)}
 .bigbtn{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font-size:1.25rem;font-weight:700;color:#fff;cursor:pointer;margin-top:10px;padding:10px}
 .bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
@@ -1912,6 +1913,40 @@ function pdfDoc(title,sub){
   }).then(done).catch(function(e){if(e&&e.message==='lib')fail();else{done();openModal('สร้าง PDF ไม่สำเร็จ','<p class="full" style="margin:0">เกิดข้อผิดพลาดระหว่างสร้างไฟล์ PDF ลองอีกครั้ง</p>',{submit:'ตกลง'})}})
 }
 function ascRecs(a){return a.slice().sort(function(x,y){return (x.date||'').localeCompare(y.date||'')||(x.time||'').localeCompare(y.time||'')||(x.recordedAt||'').localeCompare(y.recordedAt||'')})}
+
+/* ---------- formal report form (no grid: header rule + closing rule only) ---------- */
+function nextPrintNo(key){try{var k='tms_prn_'+key,n=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,n);return n}catch(e){return 1}}
+function formPages(o){
+  var per=14,chunks=[],i;for(i=0;i<o.rows.length;i+=per)chunks.push(o.rows.slice(i,i+per));if(!chunks.length)chunks.push([]);
+  if(chunks[chunks.length-1].length>8)chunks.push([]);
+  var N=chunks.length,gt=o.heads.map(function(h){return h.w}).join(' ');
+  var head='<div class="fh" style="grid-template-columns:'+gt+'">'+o.heads.map(function(h){return '<div'+(h.num?' class="r"':'')+'>'+esc(h.h)+'</div>'}).join('')+'</div>';
+  return chunks.map(function(ch,n){
+    var h='<section class="pg"><h1>'+esc(o.title)+'</h1><p class="sub">'+esc(o.sub)+'</p>';
+    if(ch.length)h+=head+ch.map(function(r){return '<div class="fr" style="grid-template-columns:'+gt+'">'+r.map(function(c,k){return '<div'+(o.heads[k].num?' class="r"':'')+'>'+c+'</div>'}).join('')+'</div>'}).join('');
+    if(n===N-1){
+      if(!o.rows.length)h+='<p class="none">ไม่มีรายการรับสินค้าเข้าในช่วงนี้</p>';
+      h+='<div class="tot">'+o.total+'</div><div class="sig">'+['ผู้ออกเอกสาร','ผู้ตรวจสอบ','ผู้อนุมัติ'].map(function(p){return '<div><div class="ln">ลงชื่อ ................................</div><div>( .......................... )</div><b>'+p+'</b></div>'}).join('')+'</div>'}
+    h+='<footer><span>พิมพ์ครั้งที่ '+o.printNo+' · ผู้จัดพิมพ์ '+esc(o.by)+' · '+esc(o.at)+'</span><span>หน้าที่ '+(n+1)+' จากทั้งหมด '+N+' หน้า</span></footer></section>';
+    return h}).join('')}
+var FORMCSS='*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:12px/1.4 "Noto Sans Thai",Sarabun,Tahoma,system-ui,sans-serif}.pg{position:relative;width:297mm;height:210mm;padding:12mm 12mm 16mm;overflow:hidden;background:#fff;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}h1{margin:0;text-align:center;font-size:19px;font-weight:700}.sub{margin:3px 0 14px;text-align:center;font-size:13px;color:#333}.fh,.fr{display:grid;gap:0 10px;align-items:start}.fh{border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:6px 2px;font-weight:700}.fr{padding:5px 2px}.r{text-align:right;white-space:nowrap}.fr .s{display:block;font-size:10.5px;color:#555}.tot{border-top:1.5px solid #111;margin-top:4px;padding:7px 2px;font-weight:700}.none{text-align:center;color:#666;margin:18px 0}.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;text-align:center;margin-top:34px}.sig .ln{margin-bottom:6px}.sig b{display:block;margin-top:4px}footer{position:absolute;left:12mm;right:12mm;bottom:8mm;display:flex;justify-content:space-between;font-size:10.5px;color:#444}';
+function rcvPrint(o){
+  if(!dl){openModal('พิมพ์ไม่ได้','<p class="full" style="margin:0">มุมมองนี้บันทึกไฟล์ไม่ได้ ลองเปิดลิงก์ในเบราว์เซอร์แล้วกด Print อีกครั้ง</p>',{submit:'ตกลง'});return}
+  var html='<!doctype html><html lang="th"><head><meta charset="utf-8"><title>'+esc(o.title)+'</title><style>@page{size:A4 landscape;margin:0}'+FORMCSS+'.bar{padding:10px 14px;background:#f2f2f2}@media print{.bar{display:none}}@media screen{.pg{margin:10px auto;box-shadow:0 0 6px #aaa}}</style></head><body><div class="bar"><button onclick="window.print()" style="font-size:14px;padding:6px 14px">พิมพ์</button> <span style="color:#666">หน้าต่างพิมพ์จะเปิดเอง ถ้าไม่เปิดให้กดปุ่มพิมพ์ (เลือก “บันทึกเป็น PDF” ได้)</span></div>'+formPages(o)+'<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
+  dl.save({filename:fname(o.title)+'-พิมพ์.html',data:new Blob([html],{type:'text/html;charset=utf-8'})}).catch(function(){})}
+function rcvPdf(o){
+  if(!dl){openModal('สร้าง PDF ไม่ได้','<p class="full" style="margin:0">มุมมองนี้บันทึกไฟล์ไม่ได้ ลองเปิดลิงก์ในเบราว์เซอร์แล้วกด “สร้างไฟล์ PDF” อีกครั้ง</p>',{submit:'ตกลง'});return}
+  var toast=document.createElement('div');toast.className='pdftoast';toast.setAttribute('role','status');toast.textContent='กำลังสร้างไฟล์ PDF…';document.body.appendChild(toast);
+  var fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-12000px;top:0;width:1123px;height:800px;border:0';document.body.appendChild(fr);
+  function done(){try{fr.remove()}catch(e){}try{toast.remove()}catch(e){}}
+  Promise.all([loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',function(){return !!window.html2canvas}),
+    loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){return !!(window.jspdf&&window.jspdf.jsPDF)})]).then(function(){
+    var d=fr.contentDocument;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><style>'+FORMCSS+'</style></head><body>'+formPages(o)+'</body></html>');d.close();
+    fr.style.height=Math.max(d.body.scrollHeight,800)+'px';
+    return new Promise(function(res){setTimeout(res,350)}).then(function(){
+      var pgs=[].slice.call(d.querySelectorAll('.pg')),pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      return pgs.reduce(function(p,pg,n){return p.then(function(){return window.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}).then(function(cv){if(n)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,297,210)})})},Promise.resolve()).then(function(){return dl.save({filename:fname(o.title)+'.pdf',data:pdf.output('blob')})})})
+  }).then(done).catch(function(){done();openModal('สร้าง PDF ไม่สำเร็จ','<p class="full" style="margin:0">โหลดเครื่องมือสร้าง PDF ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง หรือใช้ปุ่ม “พิมพ์” แล้วเลือกบันทึกเป็น PDF</p>',{submit:'ตกลง'})})}
 function vRep(host,kind){
   var K=kind==='receipts';var dir=K?'in':'out';var key='rep_'+kind;
   F[key]=F[key]||{mode:'day',date:todayISO(),month:'latest'};var st=F[key];var cur=null;
@@ -1964,6 +1999,13 @@ function vRep(host,kind){
       return '<tr><td>'+fmtDate(d)+'</td><td class="num">'+v[0]+'</td><td class="num">'+nf(v[1])+'</td><td class="num">'+v[2]+'</td><td class="num">'+nf(v[3])+'</td><td class="num">'+v[4]+'</td><td class="num">'+nf(v[5])+'</td>'+(other?'<td class="num">'+v[6]+'</td><td class="num">'+nf(v[7])+'</td>':'')+(K?'':'<td class="num">'+baht(v[8])+'</td>')+'</tr>'}).join('');
     var tf='<tr><td>รวม '+dates.length+' วัน</td><td class="num">'+T[0]+'</td><td class="num">'+nf(T[1])+'</td><td class="num">'+T[2]+'</td><td class="num">'+nf(T[3])+'</td><td class="num">'+T[4]+'</td><td class="num">'+nf(T[5])+'</td>'+(other?'<td class="num">'+T[6]+'</td><td class="num">'+nf(T[7])+'</td>':'')+(K?'':'<td class="num">'+baht(T[8])+'</td>')+'</tr>';
     return '<div class="panel" style="margin-bottom:14px"><header><h3>สรุปรายวัน</h3></header><div class="tablewrap"><table><thead><tr>'+th+'</tr></thead><tbody>'+(dates.length?body:'<tr><td colspan="9"><div class="empty">ไม่มีรายการในเดือนนี้</div></td></tr>')+'</tbody>'+(dates.length?'<tfoot>'+tf+'</tfoot>':'')+'</table></div></div>'}
+  function rcvOpts(){
+    var rows=cur.rows,when=st.mode==='day'?'ประจำวันที่ '+fmtDate(st.date):'ประจำเดือน '+fmtMonth(month());
+    var tons=rows.reduce(function(a,r){return a+W(r,'in')},0);
+    return {title:'รายงานรับสินค้าเข้า',sub:when,printNo:nextPrintNo(st.mode==='day'?st.date:month()),by:user.name,at:fmtTs(new Date().toISOString()),
+      heads:[{h:'วันที่รับเข้า',w:'1.15fr'},{h:'Shipment',w:'1.2fr'},{h:'ทะเบียนรถ',w:'1.15fr'},{h:'พนักงานขับรถ',w:'1.2fr'},{h:'ชนิดสินค้า',w:'.95fr'},{h:'ประเภทสินค้า',w:'1.6fr'},{h:'น้ำหนัก (ตัน)',w:'.8fr',num:1},{h:'รับสินค้าจาก',w:'1.2fr'},{h:'ผู้บันทึก',w:'1fr'}],
+      rows:rows.map(function(r){return [esc(fmtDT(r.date,r.time)),'<b>'+esc(r.docNo||'–')+'</b>','<b>'+esc(r.motherPlate||'–')+'</b>'+(r.trailerPlate?'<span class="s">หาง '+esc(r.trailerPlate)+'</span>':''),esc(r.driver||'–'),esc(pName(r)),esc(pClass(r.product)==='cement'?itemsText(r):'–'),nf(W(r,'in')),esc(r.source||'–'),esc(r.recordedByName||'–')]}),
+      total:'รวม '+rows.length+' เที่ยว · น้ำหนักรวม '+nf(tons)+' ตัน'}}
   function update(){
     var m=month();$('#pm').innerHTML=monthOpts(L(),m,false);$('#pm').value=m;$('#pmode').value=st.mode;
     $('#pd').value=st.date;$('#pdh').textContent=st.date?'= '+fmtDate(st.date)+' (วัน/เดือน/ปี พ.ศ.)':'';
@@ -1978,7 +2020,7 @@ function vRep(host,kind){
     change:function(t){
       if(t.id==='pmode'){st.mode=t.value;update()}else if(t.id==='pm'){st.month=t.value;update()}else if(t.id==='pd'){st.date=t.value||todayISO();update()}},
     input:function(t){if(t.id==='pq'){st.q=t.value;update()}else if(t.id==='pd'){$('#pdh').textContent=t.value?'= '+fmtDate(t.value)+' (วัน/เดือน/ปี พ.ศ.)':''}},
-    act:function(a){if(!cur)return;if(a==='csv')saveCsv(cur.name+'.csv',[csvHead].concat(cur.rows.map(csvRow)));else if(a==='print'||a==='pdf')outDoc(a,cur.title,cur.sub)}};
+    act:function(a){if(!cur)return;if(a==='csv')saveCsv(cur.name+'.csv',[csvHead].concat(cur.rows.map(csvRow)));else if(a==='print'||a==='pdf'){if(K){if(a==='pdf')rcvPdf(rcvOpts());else rcvPrint(rcvOpts())}else outDoc(a,cur.title,cur.sub)}}};
 }
 function vRepReceipts(h){return vRep(h,'receipts')}
 function vRepDispatch(h){return vRep(h,'dispatch')}
@@ -3136,11 +3178,20 @@ function drvHtml(tid,preview){
 function drvTrips(tid,product){
   var mk=drvMonthKey(),keep=1-cfg().fee/100;
   var rows=S.dispatches.filter(function(r){return r.truckId===tid&&!r.otherCarrier&&r.product===product&&String(r.date||'').slice(0,7)===mk}).sort(function(a,b){return String(a.date+(a.time||'')).localeCompare(String(b.date+(b.time||'')))});
-  var tot=0,h='<div class="drv-tt"><table><thead><tr><th>วันที่จัดงาน</th><th>สินค้า</th><th>ประเภทสินค้า</th><th>ต้นทาง-ปลายทาง</th><th class="num">ค่าขนส่งที่จะได้รับ<br><small>(หัก '+esc(nf(cfg().fee))+'%)</small></th></tr></thead><tbody>';
-  if(!rows.length)h+='<tr><td colspan="5" class="muted">ไม่มีเที่ยวงานในเดือนนี้</td></tr>';
-  rows.forEach(function(r){var n=(+r.freight||0)*keep;tot+=n;h+='<tr><td>'+esc(fmtDate(r.date))+'</td><td>'+esc(pName(r))+'</td><td>'+esc(product==='cement'?itemsText(r):'-')+'</td><td>'+esc(r.route||'–')+'</td><td class="num"><b>'+fm(n)+'</b></td></tr>'});
-  if(rows.length)h+='<tr class="tot"><td colspan="4">รวม '+rows.length+' เที่ยว</td><td class="num"><b>'+fm(tot)+'</b></td></tr>';
-  h+='</tbody></table></div>';
+  var n=rows.length,tot=0,h='<div class="drv-tl">';
+  rows.forEach(function(r){tot+=(+r.freight||0)*keep});
+  if(!n)h+='<p class="muted drv-empty">ไม่มีเที่ยวงานในเดือนนี้</p>';
+  rows.slice().reverse().forEach(function(r,k){
+    var net=(+r.freight||0)*keep,st=r.approved?'<span class="ok">อนุมัติแล้ว</span>':(r.docReturnedAt||r.docReceivedAt?'<span class="warn">รอตรวจสอบ</span>':'<span class="warn">รอรับคืนเอกสาร</span>');
+    h+='<div class="drv-row drv-trip"><div class="drv-tn">เที่ยว #'+(n-k)+'</div>'+
+      '<div><b>'+esc(fmtDate(r.date))+'</b> <span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+
+      (product==='cement'?'<div class="drv-jm">ประเภทสินค้า '+esc(itemsText(r)||'–')+'</div>':'')+
+      '<div class="drv-jm">น้ำหนัก '+(r.weight?fm(r.weight)+' ตัน':'–')+'</div>'+
+      '<div class="drv-jr">'+esc(r.route||'–')+'</div>'+
+      '<div class="drv-jm">ค่าขนส่งที่ได้รับ <b>฿ '+fm(net)+'</b> <small>(หัก '+esc(nf(cfg().fee))+'%)</small></div>'+
+      '<div class="drv-jm">สถานะเอกสาร '+st+'</div></div>'});
+  if(n)h+='<div class="drv-trip drv-sum">รวม '+n+' เที่ยว · ค่าขนส่งที่จะได้รับ <b>฿ '+fm(tot)+'</b></div>';
+  h+='</div>';
   openModal('เที่ยวงานขนส่ง · '+fmtMonth(mk),h,{submit:'ปิด',onSubmit:function(){return null}});
   var c=document.querySelector('.scrim footer .btn[data-close]');if(c)c.remove();
 }
