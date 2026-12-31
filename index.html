@@ -377,7 +377,7 @@ var P={
 };
 /* which pages each role may open (admin: all) */
 var ACCESS={
-  bow:['stats','receipts','dispatch','stock','reports/receipts','reports/dispatch'],
+  bow:['stats','receipts','dispatch','stock','reports/receipts','reports/dispatch','reports/queue'],
   teoy:['stats','cs','reports/receipts','reports/dispatch'],
   fon:['stats','approve','reports/receipts','reports/dispatch','reports/pay','reports/loadfee','reports/savings','reports/stock','reports/stockmove']};
 function can(v){if(!user)return false;if(v==='driver')return user.role==='truck';if(user.role==='truck')return false;if(v==='driverprev')return user.role==='admin';if(user.role==='admin')return !(user.settingsRO&&v==='settings/data');var a=ACCESS[user.role];return !!a&&a.indexOf(v)>=0}
@@ -430,7 +430,7 @@ function retChip(r){if(r.otherCarrier)return '<span class="chip off">รถข�
 function apvChip(r){return r.approved?'<span class="chip ok">อนุมัติแล้ว</span><span class="sub nw">'+esc(r.approvedByName||'')+' · '+fmtTs(r.approvedAt)+'</span>':'<span class="chip warn">รอตรวจสอบ</span>'}
 
 var MENU=[['driver','งานของฉัน'],['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','ลงคิว-จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
-  ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/loadfee','รายงานค่าตักเซรามิก'],['reports/savings','เงินสะสมรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
+  ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/loadfee','รายงานค่าตักเซรามิก'],['reports/queue','รายงานการลงคิวรับงานที่คลังอุดรธานี'],['reports/savings','เงินสะสมรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
   ['stock','สต็อกสินค้าคงคลัง'],['driverprev','หน้าจอรถร่วม'],
   ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/truckusers','ตั้งค่าผู้ใช้รถร่วม'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/logins','ประวัติการเข้าระบบ'],['settings/data','นำเข้าข้อมูล']]]];
 function topOf(v){return v.split('/')[0]}
@@ -810,7 +810,7 @@ function go(v,keep){
   view=v;if(!keep)sel={};
   renderNav();
   var host=$('#view');if(!host)return;
-  var V={'settings/data':vSetData,'settings/logins':vSetLogins,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/loadfee':vRepLoad,'reports/savings':vSavings,stats:vStats,driver:vDriver,driverprev:vDriverPreview,'settings/truckusers':vSetTruckUsers,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
+  var V={'settings/data':vSetData,'settings/logins':vSetLogins,receipts:vReceipts,dispatch:vDispatch,cs:vTask,approve:vApprove,stock:vStockBalance,'reports/stock':vStockReport,'reports/stockmove':vStockMove,'reports/receipts':vRepReceipts,'reports/dispatch':vRepDispatch,'reports/pay':vRepPay,'reports/loadfee':vRepLoad,'reports/queue':vRepQueue,'reports/savings':vSavings,stats:vStats,driver:vDriver,driverprev:vDriverPreview,'settings/truckusers':vSetTruckUsers,'settings/users':vSetUsers,'settings/trucks':vSetTrucks,'settings/products':vSetProducts,'settings/cement':vSetCement,'settings/routes':vSetRoutes,'settings/sources':vSetSources,'settings/customers':vSetCustomers,'settings/banks':vSetBanks,'settings/rates':vSetRates}[v];
   viewApi=V(host);if(viewApi&&viewApi.update)viewApi.update();
   window.scrollTo(0,0);
 }
@@ -1263,7 +1263,7 @@ function vDispatch(host){
       if(a==='add')form();
       else if(a==='import')importDialog('dispatches');
       else if(a==='qpay'){var q1=byId(S.truckQueue,id);if(q1&&P.add(user))form({truckId:q1.truckId})}
-      else if(a==='qdel'){var q2=byId(S.truckQueue,id);if(q2&&P.add(user))confirmModal('เอารถ '+q2.plate+' ออกจากคิวรอรับงาน ?','เอาออกจากคิว',function(){return db.doc('truckQueue/'+id).update({status:'cancelled'})})}
+      else if(a==='qdel'){var q2=byId(S.truckQueue,id);if(q2&&P.add(user))confirmModal('เอารถ '+q2.plate+' ออกจากคิวรอรับงาน ?','เอาออกจากคิว',function(){return db.doc('truckQueue/'+id).update({status:'removed'})})}
       else if(a==='edit'&&r){if(P.editDisp(user,r))form(r);else openModal('แก้ไขไม่ได้','<p class="full" style="margin:0">รายการนี้มีเลขที่ CRS แล้ว ผู้บันทึกแก้ไขไม่ได้ ติดต่อผู้ดูแลระบบ</p>',{submit:'ตกลง'})}
       else if(a==='del1'&&r&&P.del(user))confirmModal('ลบรายการจ่ายสินค้าของรถ '+r.plate+' วันที่ '+fmtDate(r.date)+' ? การลบย้อนกลับไม่ได้','ลบรายการ',function(){return db.doc('dispatches/'+id).delete()});
       else if(a==='ret1'&&r&&r.csDoc)retForm([id]);
@@ -2432,6 +2432,55 @@ function vRepLoad(host){
     input:function(){},
     act:function(a){if(!cur)return;
       if(a==='csv')saveCsv(cur.name+'.csv',[['วันที่จ่าย','เวลา','รถร่วม','คนขับ','Shipment','ใบจ่ายสินค้า','ต้นทาง-ปลายทาง','น้ำหนัก(ตัน)','ค่าตัก(บาท)','เลขที่บิลค่าตัก','วันที่รับคืนเอกสาร','อนุมัติ']].concat(cur.list.map(function(r){return [r.date,r.time,r.plate,r.driver,r.transportDoc,r.dispatchDoc,r.route,W(r,'out'),(+r.loadFeeAmt||0).toFixed(2),r.loadFeeDoc||'',retWhen(r),r.approved?'อนุมัติแล้ว':'รอตรวจสอบ']})));
+      else if(a==='print'||a==='pdf')outDoc(a,cur.title,cur.sub)}};
+}
+
+/* queue history report: every time a truck queued at the Udon Thani warehouse and how that queue ended */
+function qEndOf(q){
+  if(q.status==='done')return {k:'done',t:q.doneAt,by:'',txt:'จ่ายสินค้าแล้ว'};
+  if(q.status==='removed'||(q.status==='cancelled'&&!q.cancelledAt&&q.statusByName))return {k:'removed',t:q.statusAt,by:q.statusByName||'',txt:'เอาออกจากคิวโดยพนักงาน'};
+  if(q.status==='cancelled')return {k:'cancelled',t:q.cancelledAt,by:q.cancelledByName||'',txt:'คนขับยกเลิกคิว'};
+  return {k:'wait',t:null,by:'',txt:'รอรับงาน'}}
+function spanText(a,b){var m=Math.floor(((b?new Date(b).getTime():Date.now())-new Date(a).getTime())/60000);if(isNaN(m)||m<0)return '–';if(m<60)return m+' นาที';return Math.floor(m/60)+' ชม. '+(m%60)+' นาที'}
+function vRepQueue(host){
+  F.rq=F.rq||{month:'latest',truck:'all',st:'all'};var st=F.rq;var cur=null;
+  host.innerHTML='<div class="vhead"><div><h1>รายงานการลงคิวรับงานที่คลังอุดรธานี</h1><p class="muted small">ประวัติการลงคิวของรถร่วมทุกครั้ง พร้อมผลของคิว (จ่ายสินค้าแล้ว / คนขับยกเลิก / พนักงานเอาออกจากคิว) ใครทำและเมื่อไร และเวลาที่รอ</p></div><div class="opts"><button class="btn ghost" data-act="print">พิมพ์</button><button class="btn ghost" data-act="pdf">สร้างไฟล์ PDF</button><button class="btn ghost" data-act="csv">ส่งออก CSV</button></div></div>'+
+  '<div class="filters"><label>เดือน<select id="pm"></select></label><label>ทะเบียนรถร่วม<select id="pt"></select></label><label>ผลของคิว<select id="ps"><option value="all">ทั้งหมด</option><option value="wait">รอรับงาน</option><option value="done">จ่ายสินค้าแล้ว</option><option value="cancelled">คนขับยกเลิกคิว</option><option value="removed">เอาออกจากคิวโดยพนักงาน</option></select></label></div><div id="vbody"></div>';
+  function qd(q){return isoLocalDate(q.queuedAt)}
+  function month(){return st.month==='latest'?monthsOf(S.truckQueue.map(function(q){return {date:qd(q)}}))[0]:st.month}
+  function locOf(q){
+    if(q.lat==null||q.lng==null)return {t:'ไม่มีตำแหน่ง',h:'<span class="chip off">ไม่มีตำแหน่ง</span>'};
+    var w=whCfg();if(!w.ok)return {t:'ยังไม่ตั้งพิกัดคลัง',h:'ยังไม่ตั้งพิกัดคลัง'};
+    var km=distKm(w.lat,w.lng,q.lat,q.lng),inn=km*1000<=w.radiusM,d=km<1?Math.round(km*1000)+' ม.':nf(km)+' กม.';
+    return {t:(inn?'อยู่ในคลัง':'นอกคลัง')+' ห่าง '+d,h:'<span class="chip '+(inn?'ok':'bad')+'">'+(inn?'อยู่ในคลัง':'นอกคลัง')+'</span><span class="sub nw">ห่างคลัง '+d+' <a href="'+mapLink(q.lat,q.lng)+'" target="_blank" rel="noopener">แผนที่</a></span>'}}
+  function endOf(q){var e=qEndOf(q);var cls={wait:'warn',done:'ok',cancelled:'off',removed:'bad'}[e.k];
+    var disp=e.k==='done'&&q.dispatchId?byId(S.dispatches,q.dispatchId):null;
+    return {e:e,h:'<span class="chip '+cls+'">'+e.txt+'</span>'+(e.t?'<span class="sub nw">'+(e.by?esc(e.by)+' · ':'')+esc(fmtTs(e.t))+'</span>':'')+(disp&&disp.transportDoc?'<span class="sub nw">Shipment '+esc(disp.transportDoc)+'</span>':''),
+      t:e.txt+(e.t?' ('+(e.by?e.by+' ':'')+fmtTs(e.t)+')':'')+(disp&&disp.transportDoc?' Shipment '+disp.transportDoc:'')}}
+  var cols=[
+    {h:'ลงคิวเมื่อ',f:function(q){return fmtTs(q.queuedAt)}},
+    {h:'รถร่วม',f:function(q){return '<b>'+esc(q.plate||'–')+'</b><span class="sub">'+esc(q.driver||'')+'</span>'}},
+    {h:'ตำแหน่งตอนลงคิว',f:function(q){return locOf(q).h}},
+    {h:'ผู้ลงคิว',f:function(q){return esc(q.queuedByName||'–')}},
+    {h:'ผลของคิว',f:function(q){return endOf(q).h}},
+    {h:'เวลาที่รอ',f:function(q){var e=qEndOf(q);return esc(spanText(q.queuedAt,e.t))+(e.k==='wait'?'<span class="sub">ยังรออยู่</span>':'')}}];
+  function rows(){var m=month();return S.truckQueue.filter(function(q){return qd(q).slice(0,7)===m&&(st.truck==='all'||q.truckId===st.truck)&&(st.st==='all'||qEndOf(q).k===st.st)}).sort(function(a,b){return String(a.queuedAt).localeCompare(String(b.queuedAt))})}
+  function update(){
+    var m=month();$('#pm').innerHTML=monthOpts(S.truckQueue.map(function(q){return {date:qd(q)}}),m,false);$('#pm').value=m;
+    var tl=S.trucks.slice().sort(function(a,b){return a.plate.localeCompare(b.plate,'th')});
+    if(st.truck!=='all'&&!byId(S.trucks,st.truck))st.truck='all';
+    $('#pt').innerHTML='<option value="all">ทุกคัน</option>'+tl.map(function(t){return '<option value="'+t.id+'">'+esc(t.plate)+' · '+esc(t.driver||'')+'</option>'}).join('');$('#pt').value=st.truck;$('#ps').value=st.st;
+    var list=rows(),n={wait:0,done:0,cancelled:0,removed:0};list.forEach(function(q){n[qEndOf(q).k]++});
+    var dn=list.filter(function(q){return q.status==='done'&&q.doneAt});var avg=dn.length?Math.round(dn.reduce(function(s,q){return s+(new Date(q.doneAt)-new Date(q.queuedAt))/60000},0)/dn.length):null;
+    $('#vbody').innerHTML='<h3 style="margin:0 0 8px">'+fmtMonth(m)+'</h3><div class="panel">'+tbl(cols,list,{pg:'rep_queue',empty:'ไม่มีรายการลงคิวในเดือนนี้'})+'</div>'+
+      '<p class="note">ลงคิวทั้งหมด '+list.length+' ครั้ง · จ่ายสินค้าแล้ว '+n.done+' · คนขับยกเลิก '+n.cancelled+' · พนักงานเอาออกจากคิว '+n.removed+' · ยังรออยู่ '+n.wait+(avg!=null?' · เวลารอเฉลี่ยของคิวที่จ่ายสินค้าแล้ว '+(avg<60?avg+' นาที':Math.floor(avg/60)+' ชม. '+(avg%60)+' นาที'):'')+'</p>';
+    cur={name:'ลงคิวคลังอุดรธานี-'+m,list:list,title:'รายงานการลงคิวรับงานที่คลังอุดรธานี '+fmtMonth(m),sub:(st.truck==='all'?'ทุกคัน':'เฉพาะรถที่เลือก')};
+  }
+  return {update:update,
+    change:function(t){if(t.id==='pm'){st.month=t.value;update()}else if(t.id==='pt'){st.truck=t.value;update()}else if(t.id==='ps'){st.st=t.value;update()}},
+    input:function(){},
+    act:function(a){if(!cur)return;
+      if(a==='csv')saveCsv(cur.name+'.csv',[['ลงคิวเมื่อ','รถร่วม','คนขับ','ตำแหน่งตอนลงคิว','ผู้ลงคิว','ผลของคิว','เวลาที่รอ']].concat(cur.list.map(function(q){var e=qEndOf(q);return [fmtTs(q.queuedAt),q.plate||'',q.driver||'',locOf(q).t,q.queuedByName||'',endOf(q).t,spanText(q.queuedAt,e.t)+(e.k==='wait'?' (ยังรออยู่)':'')]})));
       else if(a==='print'||a==='pdf')outDoc(a,cur.title,cur.sub)}};
 }
 
