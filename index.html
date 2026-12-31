@@ -306,6 +306,8 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .drv-big .drv-jr{font-size:1.3rem;font-weight:700;margin-top:2px}.drv-big .drv-jm{font-size:1.05rem}
 .drv-big .drv-wm{font-size:1.3rem;font-weight:600}.drv-big .drv-wm b{font-size:1.7rem}.drv-big .drv-wm small{font-size:1rem}
 .drv-big .drv-stl{margin-top:4px}.drv-big .drv-stl .muted{font-size:1rem}
+.drv-qbig .drv-q span{font-size:1.3rem;color:var(--ink)}.drv-qbig .drv-q b{font-size:1.5rem}.drv-qbig .drv-q em{font-size:1.05rem}.drv-qbig .drv-q .drv-ql{font-size:1.3rem}.drv-qbig .drv-q .drv-qw{font-size:1.3rem}
+.drv-qbig .drv-empty{font-size:1.05rem}.drv-qbig .drv-msg{font-size:1.05rem}
 .drv-q .drv-ql{font-size:.95rem;color:var(--ink)}.drv-q .drv-qw{font-size:1rem;font-weight:700;color:var(--ink)}.drv-q em .chip{margin-right:6px}
 #vq{margin-bottom:12px}
 .drv-q{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.drv-q span{font-size:.9rem;color:var(--muted)}.drv-q b{font-size:1.5rem}.drv-q em{flex-basis:100%;font-style:normal;font-size:.85rem;color:var(--muted)}
@@ -434,9 +436,9 @@ function retChip(r){if(r.otherCarrier)return '<span class="chip off">รถข�
 function apvChip(r){return r.approved?'<span class="chip ok">อนุมัติแล้ว</span><span class="sub nw">'+esc(r.approvedByName||'')+' · '+fmtTs(r.approvedAt)+'</span>':'<span class="chip warn">รอตรวจสอบ</span>'}
 
 var MENU=[['driver','งานของฉัน'],['stats','Dashboard'],['receipts','รับสินค้าเข้า'],['dispatch','ลงคิว-จ่ายสินค้าออก'],['cs','บันทึกเอกสาร CRS'],['approve','ตรวจสอบและอนุมัติ'],
+  ['stock','สต็อกสินค้าคงคลัง'],
   ['reports','รายงาน',[['reports/receipts','รายงานรับสินค้าเข้า'],['reports/dispatch','รายงานจ่ายสินค้าออก'],['reports/pay','รายงานจ่ายค่าขนส่งรถร่วม'],['reports/loadfee','รายงานค่าตักเซรามิก'],['reports/queue','รายงานการลงคิวรับงานที่คลังอุดรธานี'],['reports/savings','เงินสะสมรถร่วม'],['reports/stock','รายงานสต็อกสินค้าคงคลัง'],['reports/stockmove','รายงานการเคลื่อนไหวสินค้า']]],
-  ['stock','สต็อกสินค้าคงคลัง'],['driverprev','หน้าจอรถร่วม'],
-  ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/truckusers','ตั้งค่าผู้ใช้รถร่วม'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/logins','ประวัติการเข้าระบบ'],['settings/data','นำเข้าข้อมูล']]]];
+  ['settings','ตั้งค่า',[['settings/users','ตั้งค่าผู้ใช้งาน'],['settings/truckusers','ตั้งค่าผู้ใช้รถร่วม'],['settings/trucks','ตั้งค่าทะเบียนรถร่วม'],['settings/products','ตั้งค่าสินค้า'],['settings/cement','ตั้งค่าประเภทสินค้า'],['settings/routes','ตั้งค่าต้นทาง-ปลายทาง'],['settings/sources','ตั้งค่ารับสินค้าจาก'],['settings/customers','ตั้งค่าในนามลูกค้า'],['settings/rates','ตั้งค่าอื่นๆ'],['settings/logins','ประวัติการเข้าระบบ'],['settings/data','นำเข้าข้อมูล']]],['driverprev','หน้าจอรถร่วม']];
 function topOf(v){return v.split('/')[0]}
 function kids(m){return m[2]?m[2].filter(function(c){return can(c[0])}):null}
 function menuItems(){return MENU.filter(function(m){return m[2]?kids(m).length>0:can(m[0])})}
@@ -2523,9 +2525,9 @@ function truckChart(pl,hasOther){
   return '<div style="overflow-x:auto"><svg class="chart" viewBox="0 0 '+W+' '+H+'" style="min-width:'+Math.min(W,Math.max(320,n*30+46))+'px" role="img" aria-label="กราฟแท่งแนวตั้ง จ่ายสินค้าแยกตามรถร่วม">'+g+'</svg></div>'}
 function vStats(host){
   F.sm=F.sm||todayISO().slice(0,7);F.sy=F.sy||todayISO().slice(0,4);F.sp=F.sp||'day';F.su=F.su||'trips';
-  host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">ภาพรวมการรับเข้าและจ่ายออก เน้นจำนวนเที่ยว พร้อมน้ำหนักเป็นตัน</p></div></div><div id="kbody"></div><div class="filters" style="margin-top:6px"><label>ช่วงเวลา<select id="sp"><option value="day">รายวัน (ในแต่ละเดือน)</option><option value="week">รายสัปดาห์ (ในแต่ละเดือน)</option><option value="month">รายเดือน (ในแต่ละปี)</option></select></label><label id="lbsm">เดือน<select id="sm"></select></label><label id="lbsy">ปี<select id="sy"></select></label><label>กราฟแสดงเป็น<select id="su"><option value="trips">จำนวนเที่ยว</option><option value="tons">น้ำหนัก (ตัน)</option></select></label></div><div id="vbody"></div>';
+  host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">ภาพรวมการรับเข้าและจ่ายออก เน้นจำนวนเที่ยว พร้อมน้ำหนักเป็นตัน</p></div></div><div class="filters"><label>ช่วงเวลา<select id="sp"><option value="day">รายวัน (ในแต่ละเดือน)</option><option value="week">รายสัปดาห์ (ในแต่ละเดือน)</option><option value="month">รายเดือน (ในแต่ละปี)</option></select></label><label id="lbsm">เดือน<select id="sm"></select></label><label id="lbsy">ปี<select id="sy"></select></label></div><div id="kbody"></div><div id="vbody"></div>';
   function update(){
-    var m=F.sm,yr=F.sy,mode=F.sp;var all=S.receipts.concat(S.dispatches);$('#sm').innerHTML=monthOpts(all,m,false);$('#sm').value=m;$('#su').value=F.su;$('#sp').value=mode;
+    var m=F.sm,yr=F.sy,mode=F.sp;var all=S.receipts.concat(S.dispatches);$('#sm').innerHTML=monthOpts(all,m,false);$('#sm').value=m;$('#sp').value=mode;
     var ys={};monthsOf(all).forEach(function(k){ys[k.slice(0,4)]=1});ys[todayISO().slice(0,4)]=1;ys[yr]=1;
     $('#sy').innerHTML=Object.keys(ys).sort().reverse().map(function(y){return '<option value="'+y+'">พ.ศ.'+(+y+543)+'</option>'}).join('');$('#sy').value=yr;
     $('#lbsm').hidden=mode==='month';$('#lbsy').hidden=mode!=='month';$('#lbsm').style.display=mode==='month'?'none':'';$('#lbsy').style.display=mode==='month'?'':'none';
@@ -2561,12 +2563,10 @@ function vStats(host){
       if(hasOther)s.push(mk(list,dir,'สินค้าอื่นๆ','var(--p3)',isOther));return stackChart(keys,s,unitWord)}
     var legend='<div class="legend"><span><i style="background:var(--cement)"></i>ปูนซีเมนต์ถุง</span><span><i style="background:var(--ceramic)"></i>เซรามิก</span>'+(hasOther?'<span><i style="background:var(--p3)"></i>สินค้าอื่นๆ</span>':'')+'</div>';
     var un=tons?'ตัน':'เที่ยว';
-    h+='<div class="grid3"><div class="panel pad"><h3>รับสินค้าเข้า'+unitWord+' · '+plab+' ('+un+')</h3>'+legend+chart(S.receipts,'in')+'</div><div class="panel pad"><h3>จ่ายสินค้าออก'+unitWord+' · '+plab+' ('+un+')</h3>'+legend+chart(S.dispatches,'out')+'</div>';
     /* per truck */
     var per={};rout.forEach(function(r){var p=per[r.truckId]=per[r.truckId]||{plate:r.plate,driver:r.driver,list:[]};p.list.push(r)});
     var pl=Object.keys(per).map(function(k){var p=per[k];p.trips=p.list.length;p.tons=p.list.reduce(function(a,r){return a+W(r,'out')},0);p.c=p.list.filter(function(r){return r.product==='cement'}).length;p.k=p.list.filter(function(r){return r.product==='ceramic'}).length;p.o=p.trips-p.c-p.k;return p}).sort(function(a,b){return b.trips-a.trips});
     var mx=pl.reduce(function(a,p){return Math.max(a,p.c,p.k,p.o)},1);
-    h+='<div class="panel pad"><h3>จ่ายสินค้าแยกตามรถร่วม · '+plab+' (เที่ยว)</h3>'+legend+(pl.length?truckChart(pl,pl.some(function(p){return p.o>0})):'<div class="empty">ยังไม่มีการจ่ายสินค้าในเดือนนี้</div>')+'</div></div>';
     /* totals by product */
     var aIn=tally(S.receipts,'in'),aOut=tally(S.dispatches,'out');
     function cell(x){x=x||{trips:0,tons:0};return '<b>'+x.trips+'</b> เที่ยว · '+nf(x.tons)+' ตัน'}
@@ -3332,7 +3332,7 @@ function waitText(iso){var m=Math.max(0,Math.floor((Date.now()-new Date(iso).get
 function qWait(){return S.truckQueue.filter(function(q){return q.status==='wait'}).sort(function(a,b){return String(a.queuedAt).localeCompare(String(b.queuedAt))})}
 function drvQueueHtml(tid,preview){
   var w=qWait(),mine=null,pos=0;w.forEach(function(q,i){if(q.truckId===tid){mine=q;pos=i+1}});
-  var h='<section class="drv-card"><h2>คิวรอรับงานที่คลังอุดรธานี</h2>';
+  var h='<section class="drv-card drv-big drv-qbig"><h2>คิวรอรับงานที่คลังอุดรธานี</h2>';
   if(mine){
     var w0=whCfg(),loc='';
     if(mine.lat==null||mine.lng==null)loc='ไม่มีตำแหน่งตอนลงคิว';
