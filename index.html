@@ -302,6 +302,10 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .bigbtn{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font-size:1.25rem;font-weight:700;color:#fff;cursor:pointer;margin-top:10px;padding:10px}
 .bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
 .bigbtn.queue{background:#1f5fbf}
+.drv-big>h2{font-size:1.3rem}.drv-big .drv-tl .drv-row{gap:6px}.drv-big .drv-h1{gap:6px 10px}.drv-big .drv-h1 b{font-size:1.35rem}.drv-big .chip{font-size:.95rem;padding:3px 10px}
+.drv-big .drv-jr{font-size:1.3rem;font-weight:700;margin-top:2px}.drv-big .drv-jm{font-size:1.05rem}
+.drv-big .drv-wm{font-size:1.3rem;font-weight:600}.drv-big .drv-wm b{font-size:1.7rem}.drv-big .drv-wm small{font-size:1rem}
+.drv-big .drv-stl{margin-top:4px}.drv-big .drv-stl .muted{font-size:1rem}
 .drv-q .drv-ql{font-size:.95rem;color:var(--ink)}.drv-q .drv-qw{font-size:1rem;font-weight:700;color:var(--ink)}.drv-q em .chip{margin-right:6px}
 #vq{margin-bottom:12px}
 .drv-q{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.drv-q span{font-size:.9rem;color:var(--muted)}.drv-q b{font-size:1.5rem}.drv-q em{flex-basis:100%;font-style:normal;font-size:.85rem;color:var(--muted)}
@@ -3316,12 +3320,12 @@ function drvHtml(tid,preview){
 }
 /* latest trip (newest by date and time), numbered like the list page: Nth trip of that product in its month */
 function drvLatestHtml(mine,keep){
-  var h='<section class="drv-card"><h2>เที่ยวงานขนส่งล่าสุด</h2>';
+  var h='<section class="drv-card drv-big"><h2>เที่ยวงานขนส่งล่าสุด</h2>';
   var r=mine.slice().sort(function(a,b){return String((b.date||'')+(b.time||'')).localeCompare(String((a.date||'')+(a.time||'')))||String(b.recordedAt||'').localeCompare(String(a.recordedAt||''))})[0];
   if(!r)return h+'<p class="muted drv-empty">ยังไม่มีเที่ยวงาน</p></section>';
   var mk=String(r.date||'').slice(0,7);
   var same=mine.filter(function(x){return x.product===r.product&&String(x.date||'').slice(0,7)===mk}).sort(function(a,b){return String((a.date||'')+(a.time||'')).localeCompare(String((b.date||'')+(b.time||'')))});
-  return h+'<div class="drv-tl">'+drvCard(r,same.indexOf(r)+1,keep)+'</div></section>';
+  return h+'<div class="drv-tl">'+drvCard(r,same.indexOf(r)+1,keep,true)+'</div></section>';
 }
 /* Udon Thani warehouse queue: the truck taps once on arrival, staff see the order in the dispatch menu */
 function waitText(iso){var m=Math.max(0,Math.floor((Date.now()-new Date(iso).getTime())/60000));if(isNaN(m))return '–';if(m<60)return m+' นาที';var h=Math.floor(m/60);return h+' ชม. '+(m%60)+' นาที'}
@@ -3346,14 +3350,17 @@ function drvQueueHtml(tid,preview){
   return h+'<p class="drv-msg" id="drvqmsg" role="status">'+esc(F.drvQNote||'')+'</p></section>';
 }
 
-function drvCard(r,num,keep){
+function drvCard(r,num,keep,latest){
   var net=(+r.freight||0)*keep,st=r.approved?'<span class="chip ok">อนุมัติแล้ว</span>':(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate?'<span class="chip warn">รอตรวจสอบ</span>':'<span class="chip warn">รอรับคืนเอกสาร</span>');
   var ex=[];if(r.product==='ceramic'&&r.loadFee===true&&(+r.loadFeeAmt||0)>0)ex.push('ค่าตัก '+nf(+r.loadFeeAmt)+' บาท');
   if(r.product==='ceramic'&&(+r.palletsBack||0)>0)ex.push('พาเลทเปล่า '+(+r.palletsBack)+' ตัว');
-  return '<div class="drv-row drv-trip"><div class="drv-h1"><span class="drv-tn">เที่ยว #'+num+'</span><b>'+esc(fmtDate(r.date))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+st+(r.acceptRequired?'<span class="muted">'+(r.unloadedAt?'ลงสินค้าแล้ว':(r.acceptedAt?'รับงานแล้ว':'รอรับงาน'))+'</span>':'')+'</div>'+
-    (r.product==='cement'&&itemsText(r)?'<div class="drv-jm">'+esc(itemsText(r))+'</div>':'')+
+  var jst=r.acceptRequired?'<span class="muted">'+(r.unloadedAt?'ลงสินค้าแล้ว':(r.acceptedAt?'รับงานแล้ว':'รอรับงาน'))+'</span>':'';
+  var rest=(r.product==='cement'&&itemsText(r)?'<div class="drv-jm">'+esc(itemsText(r))+'</div>':'')+
     '<div class="drv-jr">'+esc(r.route||'–')+'</div>'+
-    '<div class="drv-wm"><span>'+(W(r,'out')?fm(W(r,'out'))+' ตัน':'–')+(ex.length?' <small>· '+ex.join(' · ')+'</small>':'')+'</span><b>฿ '+fm(net)+'</b></div></div>'}
+    '<div class="drv-wm"><span>'+(W(r,'out')?fm(W(r,'out'))+' ตัน':'–')+(ex.length?' <small>· '+ex.join(' · ')+'</small>':'')+'</span><b>฿ '+fm(net)+'</b></div>';
+  if(latest)return '<div class="drv-row drv-trip"><div class="drv-h1"><b>'+esc(fmtDate(r.date))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span></div>'+rest+'<div class="drv-h1 drv-stl">'+st+jst+'</div></div>';
+  return '<div class="drv-row drv-trip"><div class="drv-h1"><span class="drv-tn">เที่ยว #'+num+'</span><b>'+esc(fmtDate(r.date))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+st+jst+'</div>'+rest+'</div>'
+}
 /* full page (not a pop-up) listing one product's trips for the shown month */
 function drvListHtml(tid,product){
   var mk=drvMonthKey(),keep=1-cfg().fee/100;
