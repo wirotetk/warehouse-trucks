@@ -301,6 +301,9 @@ body.drvmode input,body.drvmode select{font-size:16px}
 .drv-empty{margin:4px 0}.drv-msg{margin:8px 0 0;font-size:.9rem;color:var(--ok)}
 .bigbtn{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font-size:1.25rem;font-weight:700;color:#fff;cursor:pointer;margin-top:10px;padding:10px}
 .bigbtn.go{background:#1b7a49}.bigbtn.arrive{background:#d9730d}.bigbtn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:48px}
+.bigbtn.queue{background:#1f5fbf}
+#vq{margin-bottom:12px}
+.drv-q{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.drv-q span{font-size:.9rem;color:var(--muted)}.drv-q b{font-size:1.5rem}.drv-q em{flex-basis:100%;font-style:normal;font-size:.85rem;color:var(--muted)}
 .bigbtn:disabled{opacity:.55;cursor:default}
 .drv-conf p{margin:10px 0 0;font-weight:600}
 button.drv-stat{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0;border-left:5px solid var(--cement);width:100%}button.drv-stat.ceramic{border-left-color:#e8860b}
@@ -352,8 +355,8 @@ function store(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStor
 function load(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 
 /* ---------- state ---------- */
-var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut','payDocs','savingsLog','savingsOpenLog','loginLog'];
-var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],payDocs:[],savingsLog:[],savingsOpenLog:[],loginLog:[],config:{}};
+var COLS=['staff','cementTypes','routes','banks','products','trucks','receipts','dispatches','deductions','stockOpen','stockAdj','sources','customers','gearOut','payDocs','savingsLog','savingsOpenLog','loginLog','truckQueue'];
+var S={staff:[],cementTypes:[],routes:[],banks:[],products:[],trucks:[],receipts:[],dispatches:[],deductions:[],stockOpen:[],stockAdj:[],sources:[],customers:[],gearOut:[],payDocs:[],savingsLog:[],savingsOpenLog:[],loginLog:[],truckQueue:[],config:{}};
 var loaded={};var slow=false;var db=null;var dl=null;var user=null;var view='';var F={};var sel={};var viewApi=null;
 function cfg(){var c=S.config||{};var n=function(v,d){return v!=null&&v!==''&&!isNaN(+v)?+v:d};
   return {fee:n(c.fee,11),gps:n(c.gps,250),cementWeight:n(c.cementWeight,10),ceramicIn:n(c.ceramicIn,30),ceramicOut:n(c.ceramicOut,10),cementTripDeduct:0,savingsDefault:n(c.savingsDefault,1000),savingsCap:n(c.savingsCap,50000)}}
@@ -470,7 +473,7 @@ var authStore={
   getItem:function(k){try{return (remembered()?localStorage:sessionStorage).getItem(k)}catch(e){return null}},
   setItem:function(k,v){try{(remembered()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},
   removeItem:function(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
-var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out',payDocs:'pay_docs',savingsLog:'savings_log',savingsOpenLog:'savings_open_log',loginLog:'login_log'};
+var TBL={cementTypes:'cement_types',stockOpen:'stock_open',stockAdj:'stock_adj',gearOut:'gear_out',payDocs:'pay_docs',savingsLog:'savings_log',savingsOpenLog:'savings_open_log',loginLog:'login_log',truckQueue:'truck_queue'};
 function tname(n){return n==='staff'?'profiles':(TBL[n]||n)}
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function dbErr(e){var m=(e&&(e.message||e.details))||'';window.__dbErr=m;return e}
@@ -603,7 +606,7 @@ function enter(au,fresh){
     COLS.forEach(function(n){
       if(n==='banks')return;
       if(n==='loginLog'&&p.role!=='admin'){loaded[n]=true;return}
-      if(p.role==='truck'&&n!=='dispatches'&&n!=='trucks'&&n!=='staff'){loaded[n]=true;return}
+      if(p.role==='truck'&&n!=='dispatches'&&n!=='trucks'&&n!=='staff'&&n!=='truckQueue'){loaded[n]=true;return}
       db.collection(n).onSnapshot(function(snap){
         S[n]=snap.docs.map(function(x){var o=Object.assign({},x.data());o.id=x.id;return o});
         if(!snap.metadata.fromCache)loaded[n]=true;
@@ -1120,7 +1123,7 @@ function addMasterDialog(kind,f){
 function vDispatch(host){
   F.dm='all';F.dp='all';F.dt='all';F.dr='all';F.dq=F.dq||'';
   host.innerHTML='<div class="vhead"><div><h1>จ่ายสินค้าออกจากคลัง</h1><p class="muted small">ตารางบน: เที่ยวที่ยังไม่รับคืนเอกสาร (เรียงจากเวลาล่าสุด) · ตารางล่าง: เที่ยวที่รับคืนเอกสารแล้ว เรียงจากวันที่รับคืนล่าสุด</p></div>'+'</div>'+
-  '<div class="filters"><label>ค้นหา<input id="dq" type="search" placeholder="เอกสาร ทะเบียน วันที่ หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody"><div id="vb1"></div><div class="panel" id="vp2"><header><h3>รับคืนเอกสารแล้ว (เรียงตามวันที่รับคืนล่าสุด)</h3></header><div class="filters tsearch"><label>ค้นหา<input id="dq2" type="search" placeholder="เอกสาร ทะเบียน เลข CRS วันที่"></label></div><div id="vb2"></div></div></div>';
+  '<div class="panel" id="vq"></div><div class="filters"><label>ค้นหา<input id="dq" type="search" placeholder="เอกสาร ทะเบียน วันที่ หมายเหตุ"></label></div><div id="bulk"></div><div id="vbody"><div id="vb1"></div><div class="panel" id="vp2"><header><h3>รับคืนเอกสารแล้ว (เรียงตามวันที่รับคืนล่าสุด)</h3></header><div class="filters tsearch"><label>ค้นหา<input id="dq2" type="search" placeholder="เอกสาร ทะเบียน เลข CRS วันที่"></label></div><div id="vb2"></div></div></div>';
   F.dq2=F.dq2||'';$('#dq2').value=F.dq2;
   $('#dq').value=F.dq;
   var canSel=P.del(user)||P.ret(user);
@@ -1141,8 +1144,17 @@ function vDispatch(host){
     C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.load,C.rem,
     {h:'สถานะเอกสาร',f:function(r){return (r.csDoc?'<div>'+csNo(r.csDoc)+'</div>':'')+'<div style="margin-top:4px">'+retChip(r)+'</div>'}},
     {h:'',cls:'actions',f:function(r){return user.role==='admin'?'<button class="btn sm" data-act="unret" data-id="'+r.id+'">ยกเลิกรับคืน</button>':''}}];
+  function queueHtml(){
+    var w=qWait(),canQ=P.add(user);
+    var qc=[{h:'ลำดับ',f:function(q){return '<b>'+(w.indexOf(q)+1)+'</b>'}},
+      {h:'รถร่วม',f:function(q){return '<b>'+esc(q.plate||'–')+'</b><span class="sub nw">'+esc(q.driver||'')+'</span>'}},
+      {h:'ลงคิวเมื่อ',f:function(q){return esc(fmtTs(q.queuedAt))+'<span class="sub nw">รอมาแล้ว '+esc(waitText(q.queuedAt))+'</span>'}},
+      {h:'สถานะ',f:function(){return '<span class="chip warn">รอรับงาน</span>'}},
+      {h:'',cls:'actions',f:function(q){return canQ?'<button class="btn sm primary" data-act="qpay" data-id="'+q.id+'">บันทึกจ่ายสินค้า</button><button class="btn sm" data-act="qdel" data-id="'+q.id+'">เอาออกจากคิว</button>':''}}];
+    return '<header><h3>คิวรับงานที่คลังอุดรธานี ('+w.length+' คัน)</h3></header><p class="muted small" style="margin:0 12px 8px">รถร่วมที่ถึงคลังและกดลงคิวจากมือถือ เรียงตามเวลาที่ลงคิว · เมื่อบันทึกจ่ายสินค้าให้รถคันนั้น ระบบจะเอาออกจากคิวให้เอง</p>'+tbl(qc,w,{empty:'ยังไม่มีรถร่วมรอคิว'})}
   function update(){
     var list=rows(),list2=retRows();var live=selKeys(S.dispatches);
+    var qh=queueHtml();if($('#vq').dataset.sig!==qh){$('#vq').innerHTML=qh;$('#vq').dataset.sig=qh}
     var ready=live.filter(function(k){var r=byId(S.dispatches,k);return r.csDoc&&!isRet(r)}).length;
     $('#bulk').innerHTML=live.length?'<div class="bulk"><b>เลือก '+live.length+' รายการ</b>'+(P.ret(user)?'<button class="btn primary sm" data-act="retsel"'+(ready?'':' disabled')+'>รับคืนเอกสารที่เลือก ('+ready+')</button>':'')+(P.del(user)?'<button class="btn danger sm" data-act="delsel">ลบที่เลือก</button>':'')+'<button class="btn sm" data-act="clear">ล้างการเลือก</button></div>':'';
     $('#vb1').innerHTML='<div class="panel"><header><h3>รายการจ่ายสินค้าออก</h3></header>'+tbl(cols,list,{pg:'disp',sel:canSel,empty:(F.dm==='today'?'วันนี้ยังไม่มีรายการจ่ายสินค้า':'ไม่พบรายการจ่ายสินค้าในช่วงนี้')+(P.add(user)?' กด “บันทึกจ่ายสินค้า” เพื่อเริ่ม':''),foot:function(cc){return footFor(cc,list,'out')}})+'</div>'+(P.add(user)?'<div class="addbar" style="margin:12px 0 14px"><button class="btn primary" data-act="add">+ บันทึกจ่ายสินค้า</button></div>':'<div style="height:14px"></div>');
@@ -1242,6 +1254,8 @@ function vDispatch(host){
       var id=t.dataset.id,r=id?byId(S.dispatches,id):null;
       if(a==='add')form();
       else if(a==='import')importDialog('dispatches');
+      else if(a==='qpay'){var q1=byId(S.truckQueue,id);if(q1&&P.add(user))form({truckId:q1.truckId})}
+      else if(a==='qdel'){var q2=byId(S.truckQueue,id);if(q2&&P.add(user))confirmModal('เอารถ '+q2.plate+' ออกจากคิวรอรับงาน ?','เอาออกจากคิว',function(){return db.doc('truckQueue/'+id).update({status:'cancelled'})})}
       else if(a==='edit'&&r){if(P.editDisp(user,r))form(r);else openModal('แก้ไขไม่ได้','<p class="full" style="margin:0">รายการนี้มีเลขที่ CRS แล้ว ผู้บันทึกแก้ไขไม่ได้ ติดต่อผู้ดูแลระบบ</p>',{submit:'ตกลง'})}
       else if(a==='del1'&&r&&P.del(user))confirmModal('ลบรายการจ่ายสินค้าของรถ '+r.plate+' วันที่ '+fmtDate(r.date)+' ? การลบย้อนกลับไม่ได้','ลบรายการ',function(){return db.doc('dispatches/'+id).delete()});
       else if(a==='ret1'&&r&&r.csDoc)retForm([id]);
@@ -3237,13 +3251,33 @@ function drvHtml(tid,preview){
     h+='</div>';
   });
   h+='<p class="drv-msg" id="drvmsg" role="status">'+esc(F.drvNote||'')+'</p></section>';
+  h+=drvQueueHtml(tid,preview);
   return h;
+}
+/* Udon Thani warehouse queue: the truck taps once on arrival, staff see the order in the dispatch menu */
+function waitText(iso){var m=Math.max(0,Math.floor((Date.now()-new Date(iso).getTime())/60000));if(isNaN(m))return '–';if(m<60)return m+' นาที';var h=Math.floor(m/60);return h+' ชม. '+(m%60)+' นาที'}
+function qWait(){return S.truckQueue.filter(function(q){return q.status==='wait'}).sort(function(a,b){return String(a.queuedAt).localeCompare(String(b.queuedAt))})}
+function drvQueueHtml(tid,preview){
+  var w=qWait(),mine=null,pos=0;w.forEach(function(q,i){if(q.truckId===tid){mine=q;pos=i+1}});
+  var h='<section class="drv-card"><h2>คิวรอรับงานที่คลังอุดรธานี</h2>';
+  if(mine){
+    h+='<div class="drv-q in"><span>คุณอยู่ในคิว</span><b>ลำดับที่ '+pos+'</b><em>จากรถที่รอทั้งหมด '+w.length+' คัน · ลงคิวเมื่อ '+esc(fmtTs(mine.queuedAt))+'</em></div>';
+    if(preview)h+='<button class="bigbtn plain" disabled>ยกเลิกคิว</button>';
+    else if(F.drvQArm==='cancel')h+='<div class="drv-conf"><p>ยืนยันยกเลิกคิวของคุณ?</p><button class="bigbtn plain" data-act="drvQCancel" data-id="'+mine.id+'">ยืนยันยกเลิกคิว</button><button class="bigbtn go" data-act="drvQNo">ไม่ยกเลิก</button></div>';
+    else h+='<button class="bigbtn plain" data-act="drvQArm" data-p="cancel">ยกเลิกคิว</button>';
+  }else{
+    h+='<p class="muted drv-empty">'+(w.length?'ตอนนี้มีรถรอคิวอยู่ '+w.length+' คัน':'ยังไม่มีรถรอคิว')+' · เมื่อถึงคลังอุดรธานีแล้ว กดปุ่มด้านล่างเพื่อลงคิวรอรับงาน</p>';
+    if(preview)h+='<button class="bigbtn queue" disabled>ถึงคลังอุดรธานี · ลงคิวรอรับงาน</button>';
+    else if(F.drvQArm==='join')h+='<div class="drv-conf"><p>ยืนยันว่าถึงคลังอุดรธานีแล้ว และขอลงคิวรอรับงาน?</p><button class="bigbtn queue" data-act="drvQGo">ยืนยันลงคิว</button><button class="bigbtn plain" data-act="drvQNo">ยกเลิก</button></div>';
+    else h+='<button class="bigbtn queue" data-act="drvQArm" data-p="join">ถึงคลังอุดรธานี · ลงคิวรอรับงาน</button>';
+  }
+  return h+'<p class="drv-msg" id="drvqmsg" role="status">'+esc(F.drvQNote||'')+'</p></section>';
 }
 
 function drvCard(r,num,keep){
   var net=(+r.freight||0)*keep,st=r.approved?'<span class="chip ok">อนุมัติแล้ว</span>':(r.docReturnedAt||r.docReceivedAt||r.docReceivedDate?'<span class="chip warn">รอตรวจสอบ</span>':'<span class="chip warn">รอรับคืนเอกสาร</span>');
-  var ex=[];if(r.product==='ceramic'&&r.loadFee===true&&(+r.loadFeeAmt||0)>0)ex.push('ค่าตัก '+nf(+r.loadFeeAmt)+' บาท'+(r.loadFeeDoc?' ('+esc(r.loadFeeDoc)+')':''));
-  if(r.product==='ceramic'&&(+r.palletsBack||0)>0)ex.push('พาเลทเปล่ากลับ '+(+r.palletsBack)+' ตัว');
+  var ex=[];if(r.product==='ceramic'&&r.loadFee===true&&(+r.loadFeeAmt||0)>0)ex.push('ค่าตัก '+nf(+r.loadFeeAmt)+' บาท');
+  if(r.product==='ceramic'&&(+r.palletsBack||0)>0)ex.push('พาเลทเปล่า '+(+r.palletsBack)+' ตัว');
   return '<div class="drv-row drv-trip"><div class="drv-h1"><span class="drv-tn">เที่ยว #'+num+'</span><b>'+esc(fmtDate(r.date))+'</b><span class="chip '+pClass(r.product)+'">'+esc(pName(r))+'</span>'+st+(r.acceptRequired?'<span class="muted">'+(r.unloadedAt?'ลงสินค้าแล้ว':(r.acceptedAt?'รับงานแล้ว':'รอรับงาน'))+'</span>':'')+'</div>'+
     (r.product==='cement'&&itemsText(r)?'<div class="drv-jm">'+esc(itemsText(r))+'</div>':'')+
     '<div class="drv-jr">'+esc(r.route||'–')+'</div>'+
@@ -3264,6 +3298,24 @@ function drvActions(host,getTid,preview,rerender){
     if(a==='drvBack'){F.drvList=null;rerender();window.scrollTo(0,0);return}
     if(a==='drvPrev'||a==='drvNext'){F.drvNote='';F.drvM=drvShift(drvMonthKey(),a==='drvPrev'?-1:1);F.drvArm=null;rerender();return}
     if(preview)return;
+    if(a==='drvQArm'){F.drvQNote='';F.drvQArm=t.dataset.p;rerender();return}
+    if(a==='drvQNo'){F.drvQArm=null;rerender();return}
+    if(a==='drvQGo'){
+      var tq=getTid();if(!tq)return;
+      if(qWait().some(function(q){return q.truckId===tq})){F.drvQArm=null;F.drvQNote='คุณอยู่ในคิวแล้ว';rerender();return}
+      t.disabled=true;t.textContent='กำลังบันทึก…';
+      geoNow(6000).then(function(g){
+        var o={truckId:tq};if(g){o.lat=g.lat;o.lng=g.lng;o.acc=g.acc}
+        return db.collection('truckQueue').add(o);
+      }).then(function(){F.drvQArm=null;F.drvQNote='ลงคิวเรียบร้อย';rerender()})
+        .catch(function(){F.drvQArm=null;F.drvQNote='ลงคิวไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';rerender()});
+      return}
+    if(a==='drvQCancel'){
+      var qi=t.dataset.id,qr=byId(S.truckQueue,qi);if(!qr||qr.truckId!==getTid())return;
+      t.disabled=true;
+      db.doc('truckQueue/'+qi).update({status:'cancelled'}).then(function(){F.drvQArm=null;F.drvQNote='ยกเลิกคิวแล้ว';rerender()})
+        .catch(function(){F.drvQArm=null;F.drvQNote='ยกเลิกไม่สำเร็จ ลองอีกครั้ง';rerender()});
+      return}
     if(a==='drvArm'){F.drvNote='';F.drvArm=t.dataset.id;rerender();return}
     if(a==='drvNo'){F.drvArm=null;rerender();return}
     if(a==='drvAccept'||a==='drvUnload'){
