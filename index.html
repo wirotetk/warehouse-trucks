@@ -567,6 +567,13 @@ function boot(){
   db=mkDb();
   window.sbDbUsage=function(){return sb.rpc('db_usage').then(function(r){if(r.error)throw r.error;return r.data})};
   dl={save:function(o){
+    if(/-พิมพ์\.html$/.test(o.filename)){return o.data.text().then(function(t){
+      var old=document.getElementById('printov');if(old)old.remove();
+      var ov=document.createElement('div');ov.id='printov';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column';
+      var bar=document.createElement('div');bar.style.cssText='display:flex;justify-content:flex-end;gap:8px;padding:8px 12px;background:#0d2a55';
+      var cl=document.createElement('button');cl.type='button';cl.textContent='ปิด';cl.style.cssText='font-size:15px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:#0d2a55;cursor:pointer';cl.onclick=function(){ov.remove()};bar.appendChild(cl);
+      var fr=document.createElement('iframe');fr.style.cssText='flex:1;border:0;width:100%;background:#fff';fr.srcdoc=t;
+      ov.appendChild(bar);ov.appendChild(fr);document.body.appendChild(ov)})}
     try{var a=document.createElement('a'),u=URL.createObjectURL(o.data);a.href=u;a.download=o.filename;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500);return Promise.resolve()}catch(e){return Promise.reject(e)}
   }};
   loaded.banks=true;
