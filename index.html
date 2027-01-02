@@ -158,7 +158,7 @@ svg.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
 .dbrow .dbn b{color:var(--ink);font-size:.95rem}
 .dbrow.dbtot{font-weight:700;border-top:2px solid var(--line)}
 .dbbottom header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
-.dbbottom td .sub{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+.dbbottom td .sub{display:inline;margin-left:8px;font-size:.8rem;color:var(--muted);font-weight:400}
 .dbbottom tr.dbother td{background:color-mix(in srgb,var(--muted) 8%,transparent)}
 .dbbottom tfoot td{font-weight:700;border-top:2px solid var(--line)}
 @media (max-width:700px){.dbtop{grid-template-columns:minmax(0,1fr)}}
@@ -2591,9 +2591,9 @@ function vStats(host){
     function tr(label,sub,list,cls){var x=cols(list);return '<tr'+(cls?' class="'+cls+'"':'')+'><td><b>'+esc(label)+'</b>'+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</td><td class="num">'+nf(x.c.trips)+'</td><td class="num">'+nf(x.c.tons)+'</td><td class="num">'+nf(x.k.trips)+'</td><td class="num">'+nf(x.k.tons)+'</td>'+(hasO?'<td class="num">'+nf(x.o.trips)+'</td><td class="num">'+nf(x.o.tons)+'</td>':'')+'<td class="num"><b>'+nf(x.t.trips)+'</b></td><td class="num"><b>'+nf(x.t.tons)+'</b></td></tr>'}
     var pl=Object.keys(per).map(function(k){return per[k]}).sort(function(a,b){return b.list.length-a.list.length});
     var body='';pl.forEach(function(p){body+=tr(p.plate||'–',p.driver||'',p.list)});
-    body+=tr('รถขนส่งอื่นๆ','ไม่ผ่านรถร่วม',oth,'dbother');
+    body+=tr('รถขนส่งอื่นๆ','',oth,'dbother');
     var foot=tr('รวมทั้งหมด','',rout,'dbtot');
-    var th='<th rowspan="2">รถ</th><th colspan="2" class="num">ปูนซีเมนต์ถุง</th><th colspan="2" class="num">เซรามิก</th>'+(hasO?'<th colspan="2" class="num">สินค้าอื่นๆ</th>':'')+'<th colspan="2" class="num">รวม</th>';
+    var th='<th rowspan="2">ทะเบียนรถร่วม</th><th colspan="2" class="num">ปูนซีเมนต์ถุง</th><th colspan="2" class="num">เซรามิก</th>'+(hasO?'<th colspan="2" class="num">สินค้าอื่นๆ</th>':'')+'<th colspan="2" class="num">รวม</th>';
     var th2=(hasO?'<th class="num">เที่ยว</th><th class="num">ตัน</th>':'')+'';
     var sub='<tr>'+['c','k'].concat(hasO?['o']:[]).concat(['t']).map(function(){return '<th class="num">เที่ยว</th><th class="num">ตัน</th>'}).join('')+'</tr>';
     $('#vbody').innerHTML='<div class="panel dbbottom"><header><h3>จ่ายสินค้าออกจากคลัง แยกตามรถร่วมและรถขนส่งอื่นๆ</h3><span class="muted small">'+esc(plab)+'</span></header><div class="tablewrap"><table><thead><tr>'+th+'</tr>'+sub+'</thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div></div>';
