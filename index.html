@@ -149,7 +149,10 @@ svg.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
 .kpi.p3{border-top:3px solid var(--p3)} .kpi.p4{border-top:3px solid var(--p4)} .kpi.p5{border-top:3px solid var(--p5)}
 .kpi .ton{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
 .kpi .ton b{color:var(--ink);font-size:1.05rem}
-.dbtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px;max-width:640px}
+.dbtop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px;max-width:960px}
+.dbq{text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);display:block;width:100%}
+.dbq:hover{border-color:var(--accent)}.dbq.has{border-color:var(--accent)}
+.dbqn{font-size:.85rem;color:var(--muted);padding:6px 0}.dbqn b{font-size:2rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .dbtop .dbbox.pad{padding:8px 12px}
 .dbbox{min-width:0}.dbbox h3{margin:0 0 1px;font-size:.85rem}.dbbox .sub{font-size:.7rem}
 .dbrow{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:.75rem;border-top:1px solid var(--line)}
@@ -161,7 +164,7 @@ svg.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
 .dbbottom td .sub{display:inline;margin-left:8px;font-size:.8rem;color:var(--muted);font-weight:400}
 .dbbottom tr.dbother td{background:color-mix(in srgb,var(--muted) 8%,transparent)}
 .dbbottom tfoot td{font-weight:700;border-top:2px solid var(--line)}
-@media (max-width:700px){.dbtop{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.dbtop{grid-template-columns:minmax(0,1fr)}}
 td.wrapc{white-space:normal;min-width:140px;max-width:260px}
 td.small{font-size:.82rem}
 .docind{padding-left:22px}
@@ -1297,6 +1300,7 @@ function vDispatch(host){
         });
       }});
   }
+  if(F.pendingPay){var pp=F.pendingPay;F.pendingPay=null;setTimeout(function(){if(view==='dispatch'&&P.add(user))form({truckId:pp})},0)}
   return {update:update,
     change:function(t){
       if(t.id==='dm'){F.dm=t.value;sel={};update()}else if(t.id==='dt'){F.dt=t.value;update()}else if(t.id==='dp'){F.dp=t.value;update()}
@@ -2563,6 +2567,7 @@ function truckChart(pl,hasOther){
     g+='<text transform="translate('+cx+','+cy+') rotate(-55)" text-anchor="end" font-size="10">'+esc(p.plate)+'</text>';
   });
   return '<div style="overflow-x:auto"><svg class="chart" viewBox="0 0 '+W+' '+H+'" style="min-width:'+Math.min(W,Math.max(320,n*30+46))+'px" role="img" aria-label="กราฟแท่งแนวตั้ง จ่ายสินค้าแยกตามรถร่วม">'+g+'</svg></div>'}
+var dbQueuePopup=null;
 function vStats(host){
   F.sm=F.sm||todayISO().slice(0,7);F.sy=F.sy||todayISO().slice(0,4);F.sp=F.sp||'day';
   host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">สรุปการรับเข้าและจ่ายออกของคลัง ตามช่วงเวลาที่เลือก</p></div></div><div class="filters"><label>ช่วงเวลา<select id="sp"><option value="day">รายวัน (ในแต่ละเดือน)</option><option value="week">รายสัปดาห์ (ในแต่ละเดือน)</option><option value="month">รายเดือน (ในแต่ละปี)</option></select></label><label id="lbsm">เดือน<select id="sm"></select></label><label id="lbsy">ปี<select id="sy"></select></label></div><div id="kbody"></div><div id="vbody"></div>';
@@ -2579,26 +2584,38 @@ function vStats(host){
     function box(title,list,dir){
       var rows='',all={trips:0,tons:0};
       PR.forEach(function(p){var x=tot(list,dir,function(r){return r.product===p[0]});all.trips+=x.trips;all.tons+=x.tons;
-        rows+='<div class="dbrow"><span class="chip '+p[2]+'">'+esc(p[1])+'</span><span class="dbn"><b>'+nf(x.trips)+'</b> เที่ยว</span><span class="dbn"><b>'+nf(x.tons)+'</b> ตัน</span></div>'});
-      var o=tot(list,dir,isOther);if(o.trips){all.trips+=o.trips;all.tons+=o.tons;rows+='<div class="dbrow"><span class="chip">สินค้าอื่นๆ</span><span class="dbn"><b>'+nf(o.trips)+'</b> เที่ยว</span><span class="dbn"><b>'+nf(o.tons)+'</b> ตัน</span></div>'}
-      rows+='<div class="dbrow dbtot"><span>รวม</span><span class="dbn"><b>'+nf(all.trips)+'</b> เที่ยว</span><span class="dbn"><b>'+nf(all.tons)+'</b> ตัน</span></div>';
+        rows+='<div class="dbrow"><span class="chip '+p[2]+'">'+esc(p[1])+'</span><span class="dbn"><b>'+nf(x.trips)+'</b> เที่ยว</span></div>'});
+      var o=tot(list,dir,isOther);if(o.trips){all.trips+=o.trips;all.tons+=o.tons;rows+='<div class="dbrow"><span class="chip">สินค้าอื่นๆ</span><span class="dbn"><b>'+nf(o.trips)+'</b> เที่ยว</span></div>'}
+      rows+='<div class="dbrow dbtot"><span>รวม</span><span class="dbn"><b>'+nf(all.trips)+'</b> เที่ยว</span></div>';
       return '<div class="panel pad dbbox"><h3>'+esc(title)+'</h3><p class="muted small" style="margin:0 0 8px">'+esc(plab)+'</p>'+rows+'</div>'}
-    $('#kbody').innerHTML='<div class="dbtop">'+box('รับสินค้าเข้าคลัง',rin,'in')+box('จ่ายสินค้าออกจากคลัง',rout,'out')+'</div>';
+    function queueBox(){var n=qWait().length;
+      return '<button type="button" class="panel pad dbbox dbq'+(n?' has':'')+'" data-act="dbq" aria-label="รถร่วมลงคิวรอรับงาน '+n+' คัน"><h3>รถร่วมลงคิวรอรับงาน</h3><p class="muted small" style="margin:0 0 8px">ที่คลังอุดรธานี · ขณะนี้</p><div class="dbqn"><b>'+nf(n)+'</b> คัน</div><span class="muted small">'+(n?'กดเพื่อดูรายชื่อและจ่ายสินค้า':'ยังไม่มีรถลงคิว')+'</span></button>'}
+    function queuePopup(){
+      var w=qWait(),canQ=P.add(user),body;
+      if(!w.length)body='<p class="full" style="margin:0">ขณะนี้ไม่มีรถร่วมลงคิวรอรับงาน</p>';
+      else body='<div class="tablewrap"><table><thead><tr><th class="num">ลำดับ</th><th>รถร่วม</th><th>ลงคิวเมื่อ</th><th>รอมาแล้ว</th>'+(canQ?'<th></th>':'')+'</tr></thead><tbody>'+w.map(function(q,i){
+        return '<tr><td class="num"><b>'+(i+1)+'</b></td><td><b>'+esc(q.plate||'–')+'</b> <span class="muted small">'+esc(q.driver||'')+'</span></td><td>'+esc(fmtTs(q.queuedAt))+'</td><td><b>'+esc(waitText(q.queuedAt))+'</b></td>'+(canQ?'<td class="actions"><button type="button" class="btn sm primary" data-qpay="'+esc(q.truckId||'')+'">จ่ายสินค้าออก</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>';
+      var f=openModal('รถร่วมลงคิวรอรับงาน ('+w.length+' คัน)',body,{wide:true,submit:'ปิด'});
+      var cn=f.querySelector('footer [data-close]');if(cn)cn.hidden=true;
+      f.addEventListener('click',function(e){var b=e.target.closest('[data-qpay]');if(!b)return;F.pendingPay=b.getAttribute('data-qpay');closeModal();go('dispatch')});
+    }
+    dbQueuePopup=queuePopup;
+    $('#kbody').innerHTML='<div class="dbtop">'+box('รับสินค้าเข้าคลัง',rin,'in')+box('จ่ายสินค้าออกจากคลัง',rout,'out')+queueBox()+'</div>';
     /* bottom: dispatches by joint truck and by other carriers */
     var per={},oth=[];rout.forEach(function(r){if(r.otherCarrier||!r.truckId){oth.push(r);return}var p=per[r.truckId]=per[r.truckId]||{plate:r.plate,driver:r.driver,list:[]};p.list.push(r)});
     function cols(list){var c=tot(list,'out',function(r){return r.product==='cement'}),k=tot(list,'out',function(r){return r.product==='ceramic'}),o=tot(list,'out',isOther);return {c:c,k:k,o:o,t:{trips:c.trips+k.trips+o.trips,tons:c.tons+k.tons+o.tons}}}
     var hasO=rout.some(isOther);
-    function tr(label,sub,list,cls){var x=cols(list);return '<tr'+(cls?' class="'+cls+'"':'')+'><td><b>'+esc(label)+'</b>'+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</td><td class="num">'+nf(x.c.trips)+'</td><td class="num">'+nf(x.c.tons)+'</td><td class="num">'+nf(x.k.trips)+'</td><td class="num">'+nf(x.k.tons)+'</td>'+(hasO?'<td class="num">'+nf(x.o.trips)+'</td><td class="num">'+nf(x.o.tons)+'</td>':'')+'<td class="num"><b>'+nf(x.t.trips)+'</b></td><td class="num"><b>'+nf(x.t.tons)+'</b></td></tr>'}
+    function tr(label,sub,list,cls){var x=cols(list);return '<tr'+(cls?' class="'+cls+'"':'')+'><td><b>'+esc(label)+'</b>'+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</td><td class="num">'+nf(x.c.trips)+'</td><td class="num">'+nf(x.k.trips)+'</td>'+(hasO?'<td class="num">'+nf(x.o.trips)+'</td>':'')+'<td class="num"><b>'+nf(x.t.trips)+'</b></td></tr>'}
     var pl=Object.keys(per).map(function(k){return per[k]}).sort(function(a,b){return b.list.length-a.list.length});
     var body='';pl.forEach(function(p){body+=tr(p.plate||'–',p.driver||'',p.list)});
     body+=tr('รถขนส่งอื่นๆ','',oth,'dbother');
     var foot=tr('รวมทั้งหมด','',rout,'dbtot');
-    var th='<th rowspan="2">ทะเบียนรถร่วม</th><th colspan="2" class="num">ปูนซีเมนต์ถุง</th><th colspan="2" class="num">เซรามิก</th>'+(hasO?'<th colspan="2" class="num">สินค้าอื่นๆ</th>':'')+'<th colspan="2" class="num">รวม</th>';
+    var th='<th>ทะเบียนรถร่วม</th><th class="num">ปูนซีเมนต์ถุง (เที่ยว)</th><th class="num">เซรามิก (เที่ยว)</th>'+(hasO?'<th class="num">สินค้าอื่นๆ (เที่ยว)</th>':'')+'<th class="num">รวม (เที่ยว)</th>';
     var th2=(hasO?'<th class="num">เที่ยว</th><th class="num">ตัน</th>':'')+'';
     var sub='<tr>'+['c','k'].concat(hasO?['o']:[]).concat(['t']).map(function(){return '<th class="num">เที่ยว</th><th class="num">ตัน</th>'}).join('')+'</tr>';
-    $('#vbody').innerHTML='<div class="panel dbbottom"><header><h3>จ่ายสินค้าออกจากคลัง แยกตามรถร่วมและรถขนส่งอื่นๆ</h3><span class="muted small">'+esc(plab)+'</span></header><div class="tablewrap"><table><thead><tr>'+th+'</tr>'+sub+'</thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div></div>';
+    $('#vbody').innerHTML='<div class="panel dbbottom"><header><h3>จ่ายสินค้าออกจากคลัง แยกตามรถร่วมและรถขนส่งอื่นๆ</h3><span class="muted small">'+esc(plab)+'</span></header><div class="tablewrap"><table><thead><tr>'+th+'</tr></thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div></div>';
   }
-  return {update:update,change:function(t){if(t.id==='sm'){F.sm=t.value;update()}else if(t.id==='sy'){F.sy=t.value;update()}else if(t.id==='sp'){F.sp=t.value;update()}}};
+  return {update:update,act:function(a){if(a==='dbq'&&dbQueuePopup)dbQueuePopup()},change:function(t){if(t.id==='sm'){F.sm=t.value;update()}else if(t.id==='sy'){F.sy=t.value;update()}else if(t.id==='sp'){F.sp=t.value;update()}}};
 }
 
 /* ---------- stock (inventory): linked to receipts and dispatches, no receiving or dispatching here ---------- */
