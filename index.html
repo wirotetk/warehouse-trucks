@@ -221,8 +221,7 @@ input.csin{color:#0b5d2a;font-weight:700}
   .filters input,.filters select{width:100%;min-width:0}
 }
 @media (prefers-reduced-motion:no-preference){.scrim{animation:fade .15s ease-out}@keyframes fade{from{opacity:0}}}
-.app{display:block}
-.brand .co{font-size:.7em;font-weight:400;margin-left:8px;opacity:.85;white-space:nowrap}
+.app{display:grid}
 .co2{margin:-6px 0 10px;color:var(--muted);font-size:.85rem}
 .login .co2{margin:0 0 4px;color:var(--fg);font-size:min(1.5rem,5vw);font-weight:700;line-height:1.25;white-space:nowrap}
 .login h1{margin:0 0 10px;font-size:.95rem;font-weight:600;color:var(--muted)}
@@ -248,24 +247,15 @@ input.csin{color:#0b5d2a;font-weight:700}
 .dlab.dphold{color:var(--muted)}
 .dwrap:focus-within .dlab{outline:2px solid var(--accent);outline-offset:2px}
 .dwrap.dis .dlab{opacity:.6}
-.side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 14px;padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));position:sticky;top:0;z-index:30}
-.side::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--side);z-index:31}
-.brand{white-space:nowrap;order:0}.brand small{display:none}
-.nav{flex-direction:row;flex-wrap:wrap;gap:2px;flex:1 0 100%;order:2;width:auto;overflow:visible;padding:0}
-.nav button{padding:8px 10px;flex:none}
-.subbar{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid #ffffff22;padding-top:5px;order:3}
-.subbar:empty{display:none}
-.subbar button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:7px;font-size:.9rem;color:var(--side-muted);white-space:nowrap}
-.subbar button:hover{background:var(--side-active)}
-.subbar button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
-.subbar button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-.who{margin:0 0 0 auto;border:0;padding:0;flex-direction:row;align-items:center;gap:10px;order:1}
-.who b{display:inline;font-size:.92rem}.who span{display:inline;margin-left:6px;font-size:.8rem}
-.who button{padding:5px 10px}
-.who .whoic{width:38px;height:38px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0;flex:none}.who .whoic svg{display:block}
-.main{padding-top:18px}
-@media (max-width:860px){.who span{display:none}.nav{flex-wrap:nowrap;overflow-x:auto}.subbar{flex-wrap:nowrap;overflow-x:auto}.subbar button{flex:none}}
-.subbar button[aria-current="page"]{background:#fff;color:#0b2a63;font-weight:600}
+.side{align-self:start}
+@media (min-width:861px){.side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;gap:12px;padding-block:18px}
+.who{order:1;margin:0;border-top:0;border-bottom:1px solid #ffffff22;padding:0 0 12px}.nav{order:2}
+.nav button{padding:8px 12px}.nav button.subnav{padding:6px 12px 6px 40px}}
+.brand .co{display:block;margin:3px 0 0;font-size:.7em;font-weight:400;opacity:.85;line-height:1.3}
+.who{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+.who>div{flex:1 1 100%;min-width:0}
+@media (max-width:860px){.who{flex-wrap:nowrap;gap:10px}.who>div{flex:0 1 auto}}
+.who .whoic{width:38px;height:38px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0;flex:none}.who .whoic svg{display:block;width:20px;height:20px}
 :root{--side:#0b2a63;--side-ink:#e8effc;--side-muted:#aebfe0;--side-active:#1b4393}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}}
 :root[data-theme="dark"]{--side:#071a42;--side-ink:#e8effc;--side-muted:#9fb3d8;--side-active:#143277}
@@ -457,10 +447,10 @@ var ICONS={
   reports:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',
   settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/>'};
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'}
-function renderNav(){var h='',sub='';menuItems().forEach(function(m){var act=topOf(view)===m[0];var kk=kids(m);var target=kk?kk[0][0]:m[0];
+function renderNav(){var h='';menuItems().forEach(function(m){var act=topOf(view)===m[0];var kk=kids(m);var target=kk?kk[0][0]:m[0];
   h+='<button data-nav="'+target+'"'+(act&&!kk?' aria-current="page"':'')+(act&&kk?' class="open"':'')+'>'+icon(m[0])+m[1]+'</button>';
-  if(kk&&act)kk.forEach(function(c){sub+='<button class="subnav" data-nav="'+c[0]+'"'+(c[0]===view?' aria-current="page"':'')+'>'+c[1]+'</button>'})});
-  var n=$('#nav');if(n)n.innerHTML=h;var sb=$('#subnav');if(sb)sb.innerHTML=sub}
+  if(kk&&act)kk.forEach(function(c){h+='<button class="subnav" data-nav="'+c[0]+'"'+(c[0]===view?' aria-current="page"':'')+'>'+c[1]+'</button>'})});
+  var n=$('#nav');if(n)n.innerHTML=h}
 
 
 /* ---------- boot ---------- */
@@ -798,7 +788,7 @@ document.addEventListener('focusout',function(){if(!skipped)return;setTimeout(fu
 function buildShell(){if(user.role==='truck')return buildDriverShell();
   root.innerHTML='<div class="app"><aside class="side"><div class="brand">UdonSiripisan Part.,Ltd. <span class="co">คลังสินค้าและรถร่วม</span></div>'+
    '<nav class="nav" id="nav" aria-label="เมนูหลัก"></nav>'+
-   '<div class="who"><div><b>'+esc(user.name)+'</b><span>'+esc(ROLE[user.role])+'</span></div><button type="button" class="whoic" data-act="chpw" aria-label="เปลี่ยนรหัสผ่าน" title="เปลี่ยนรหัสผ่าน"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg></button><button type="button" class="whoic" data-act="logout" aria-label="ออกจากระบบ" title="ออกจากระบบ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></button></div><div class="subbar" id="subnav"></div></aside>'+
+   '<div class="who"><div><b>'+esc(user.name)+'</b><span>'+esc(ROLE[user.role])+'</span></div><button type="button" class="whoic" data-act="chpw" aria-label="เปลี่ยนรหัสผ่าน" title="เปลี่ยนรหัสผ่าน"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg></button><button type="button" class="whoic" data-act="logout" aria-label="ออกจากระบบ" title="ออกจากระบบ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></button></div></aside>'+
    '<main class="main"><div class="banner" id="banner" hidden></div><div id="view"></div></main></div>';
 }
 root.addEventListener('click',function(e){
