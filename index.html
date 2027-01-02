@@ -149,6 +149,18 @@ svg.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
 .kpi.p3{border-top:3px solid var(--p3)} .kpi.p4{border-top:3px solid var(--p4)} .kpi.p5{border-top:3px solid var(--p5)}
 .kpi .ton{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
 .kpi .ton b{color:var(--ink);font-size:1.05rem}
+.dbtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dbbox{min-width:0}.dbbox h3{margin:0 0 2px;font-size:1.05rem}
+.dbrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.dbrow .chip{flex:0 0 auto;min-width:0}.dbrow>span:first-child{flex:0 0 auto}.dbrow .dbn:nth-of-type(1){margin-left:auto}
+.dbrow .dbn{flex:0 0 auto;min-width:5.6em;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.dbrow .dbn b{color:var(--ink);font-size:1.2rem}
+.dbrow.dbtot{font-weight:700;border-top:2px solid var(--line)}
+.dbbottom header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.dbbottom td .sub{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+.dbbottom tr.dbother td{background:color-mix(in srgb,var(--muted) 8%,transparent)}
+.dbbottom tfoot td{font-weight:700;border-top:2px solid var(--line)}
+@media (max-width:700px){.dbtop{grid-template-columns:minmax(0,1fr)}}
 td.wrapc{white-space:normal;min-width:140px;max-width:260px}
 td.small{font-size:.82rem}
 .docind{padding-left:22px}
@@ -249,9 +261,39 @@ input.csin{color:#0b5d2a;font-weight:700}
 .dwrap.dis .dlab{opacity:.6}
 .side{align-self:start}
 @media (min-width:861px){.side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;gap:12px;padding-block:18px}
-.who{order:1;margin:0;border-top:0;border-bottom:1px solid #ffffff22;padding:0 0 12px}.nav{order:2}
+/* PC: tables fit the window (cells wrap), the page only scrolls up and down */
+@media (min-width:861px){
+.tablewrap{overflow-x:visible}
+table{font-size:.85rem}
+th,td{white-space:normal;overflow-wrap:anywhere;padding:8px 7px}
+td:first-child,th:first-child{min-width:84px}
+tfoot td:first-child{white-space:nowrap}
+td.actions .btn{white-space:nowrap}
+.nav button{white-space:normal;line-height:1.3}
+th.num,td.num{white-space:normal;overflow-wrap:normal}
+th{font-size:.74rem;position:static}
+.sub.nw{white-space:normal}
+td.actions{min-width:0}
+td.actions .btn{margin-bottom:4px;padding-inline:9px}
+}
+@media (min-width:861px) and (max-width:1480px){
+.app{grid-template-columns:204px minmax(0,1fr)}
+.side{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:12px}
+.side .brand{font-size:.8rem}
+.nav button{padding-inline:10px}.nav button.subnav{padding-left:36px}
+.main{padding-left:14px;padding-right:14px}
+table{font-size:.8rem}th,td{padding:7px 5px}th{font-size:.7rem}
+}
+@media (min-width:861px) and (max-width:1220px){
+.app{grid-template-columns:188px minmax(0,1fr)}
+.brand,.side .brand{font-size:.74rem}
+.main{padding-left:10px;padding-right:10px}
+table{font-size:.76rem}th,td{padding:6px 4px}th{font-size:.66rem}td:first-child,th:first-child{min-width:74px}
+}
+.brand{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:clip}.side{overflow-y:hidden}.nav{order:1;flex:1 1 auto;min-height:0;overflow-y:auto}
+.who{order:2;flex:none;margin:0;border-top:1px solid #ffffff22;border-bottom:0;padding:12px 0 0;flex-wrap:nowrap}.who>div{flex:1 1 auto}
 .nav button{padding:8px 12px}.nav button.subnav{padding:6px 12px 6px 40px}}
-.brand .co{display:block;margin:3px 0 0;font-size:.7em;font-weight:400;opacity:.85;line-height:1.3}
+.brand .co{display:block;margin:3px 0 0;font-size:.82em;font-weight:400;opacity:.85;line-height:1.3}
 .who{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
 .who>div{flex:1 1 100%;min-width:0}
 @media (max-width:860px){.who{flex-wrap:nowrap;gap:10px}.who>div{flex:0 1 auto}}
@@ -2521,8 +2563,8 @@ function truckChart(pl,hasOther){
   });
   return '<div style="overflow-x:auto"><svg class="chart" viewBox="0 0 '+W+' '+H+'" style="min-width:'+Math.min(W,Math.max(320,n*30+46))+'px" role="img" aria-label="กราฟแท่งแนวตั้ง จ่ายสินค้าแยกตามรถร่วม">'+g+'</svg></div>'}
 function vStats(host){
-  F.sm=F.sm||todayISO().slice(0,7);F.sy=F.sy||todayISO().slice(0,4);F.sp=F.sp||'day';F.su=F.su||'trips';
-  host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">ภาพรวมการรับเข้าและจ่ายออก เน้นจำนวนเที่ยว พร้อมน้ำหนักเป็นตัน</p></div></div><div class="filters"><label>ช่วงเวลา<select id="sp"><option value="day">รายวัน (ในแต่ละเดือน)</option><option value="week">รายสัปดาห์ (ในแต่ละเดือน)</option><option value="month">รายเดือน (ในแต่ละปี)</option></select></label><label id="lbsm">เดือน<select id="sm"></select></label><label id="lbsy">ปี<select id="sy"></select></label></div><div id="kbody"></div><div id="vbody"></div>';
+  F.sm=F.sm||todayISO().slice(0,7);F.sy=F.sy||todayISO().slice(0,4);F.sp=F.sp||'day';
+  host.innerHTML='<div class="vhead"><div><h1>Dashboard</h1><p class="muted small">สรุปการรับเข้าและจ่ายออกของคลัง ตามช่วงเวลาที่เลือก</p></div></div><div class="filters"><label>ช่วงเวลา<select id="sp"><option value="day">รายวัน (ในแต่ละเดือน)</option><option value="week">รายสัปดาห์ (ในแต่ละเดือน)</option><option value="month">รายเดือน (ในแต่ละปี)</option></select></label><label id="lbsm">เดือน<select id="sm"></select></label><label id="lbsy">ปี<select id="sy"></select></label></div><div id="kbody"></div><div id="vbody"></div>';
   function update(){
     var m=F.sm,yr=F.sy,mode=F.sp;var all=S.receipts.concat(S.dispatches);$('#sm').innerHTML=monthOpts(all,m,false);$('#sm').value=m;$('#sp').value=mode;
     var ys={};monthsOf(all).forEach(function(k){ys[k.slice(0,4)]=1});ys[todayISO().slice(0,4)]=1;ys[yr]=1;
@@ -2531,45 +2573,31 @@ function vStats(host){
     var plab=mode==='month'?'ปี พ.ศ.'+(+yr+543):fmtMonth(m);
     var inM=mode==='month'?function(r){return (r.date||'').slice(0,4)===yr}:function(r){return (r.date||'').slice(0,7)===m};
     var rin=S.receipts.filter(inM),rout=S.dispatches.filter(inM);
-    var tIn=tally(rin,'in'),tOut=tally(rout,'out');
-    function sumT(t){var x={trips:0,tons:0};Object.keys(t).forEach(function(k){x.trips+=t[k].trips;x.tons+=t[k].tons});return x}
-    function kpi(cls,label,x){return '<div class="panel kpi '+cls+'"><div class="lab">'+esc(label)+'</div><div class="val">'+x.trips+'<small>เที่ยว</small></div><div class="ton"><b>'+nf(x.tons)+'</b> ตัน</div></div>'}
-    var h='<div class="kpis">'+kpi('','รับเข้าทั้งหมด · '+plab,sumT(tIn))+kpi('','จ่ายออกทั้งหมด · '+plab,sumT(tOut));
-    prods().forEach(function(p){
-      if(!(p.builtin||tIn[p.key]||tOut[p.key]))return;
-      h+=kpi(pClass(p.key),p.name+' รับเข้า',tIn[p.key]||{trips:0,tons:0})+kpi(pClass(p.key),p.name+' จ่ายออก',tOut[p.key]||{trips:0,tons:0})});
-    var jt=S.dispatches.filter(function(r){return !r.otherCarrier});var wait=jt.filter(function(r){return !isRet(r)}).length,noCs=jt.filter(function(r){return !r.csDoc}).length,noApv=jt.filter(function(r){return !r.approved}).length;
-    h+='<div class="panel kpi alert"><div class="lab">รอรับคืนเอกสาร (ทุกเดือน)</div><div class="val">'+wait+'<small>เที่ยว</small></div></div>'+
-       '<div class="panel kpi alert"><div class="lab">ยังไม่มีเลข CRS (ทุกเดือน)</div><div class="val">'+noCs+'<small>เที่ยว</small></div></div>'+
-       '<div class="panel kpi alert"><div class="lab">รอตรวจสอบอนุมัติ (ทุกเดือน)</div><div class="val">'+noApv+'<small>เที่ยว</small></div></div></div>';
-    $('#kbody').innerHTML=h;h='';
-    /* monthly charts */
-    var keys=[];
-    if(mode==='month'){for(var mo=1;mo<=12;mo++){(function(mo){var key=yr+'-'+String(mo).padStart(2,'0');keys.push({label:MONTHS[mo-1],full:MONTHS_FULL[mo-1]+' พ.ศ.'+(+yr+543),test:function(d){return (d||'').slice(0,7)===key}})})(mo)}}
-    else{var dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
-      if(mode==='day'){for(var dd=1;dd<=dim;dd++){(function(dd){var key=m+'-'+String(dd).padStart(2,'0');keys.push({label:String(dd),full:'วันที่ '+fmtDate(key),test:function(d){return d===key}})})(dd)}}
-      else{[[1,7],[8,14],[15,21],[22,28],[29,dim]].forEach(function(r,wi){var a0=r[0],b0=Math.min(r[1],dim);if(a0>dim)return;
-        keys.push({label:a0===b0?String(a0):a0+'-'+b0,full:'สัปดาห์ที่ '+(wi+1)+' (วันที่ '+a0+'-'+b0+' '+fmtMonth(m)+')',test:function(d){var x=+String(d||'').slice(8,10);return (d||'').slice(0,7)===m&&x>=a0&&x<=b0}})})}}
-    var unitWord=mode==='month'?'รายเดือน':mode==='week'?'รายสัปดาห์':'รายวัน';
-    var tons=F.su==='tons';
-    function ser(list,dir,test,alt){return keys.map(function(k){var x=list.filter(function(r){return k.test(r.date)&&test(r)});
-      return (tons!==!!alt)?x.reduce(function(a,r){return a+W(r,dir)},0):x.length})}
-    function mk(list,dir,label,color,test){return {label:label,color:color,u:tons?'ตัน':'เที่ยว',au:tons?'เที่ยว':'ตัน',vals:ser(list,dir,test,false),alt:ser(list,dir,test,true)}}
-    var hasOther=all.some(isOther);
-    function chart(list,dir){var s=[mk(list,dir,'ปูนซีเมนต์ถุง','var(--cement)',function(r){return r.product==='cement'}),mk(list,dir,'เซรามิก','var(--ceramic)',function(r){return r.product==='ceramic'})];
-      if(hasOther)s.push(mk(list,dir,'สินค้าอื่นๆ','var(--p3)',isOther));return stackChart(keys,s,unitWord)}
-    var legend='<div class="legend"><span><i style="background:var(--cement)"></i>ปูนซีเมนต์ถุง</span><span><i style="background:var(--ceramic)"></i>เซรามิก</span>'+(hasOther?'<span><i style="background:var(--p3)"></i>สินค้าอื่นๆ</span>':'')+'</div>';
-    var un=tons?'ตัน':'เที่ยว';
-    /* per truck */
-    var per={};rout.forEach(function(r){var p=per[r.truckId]=per[r.truckId]||{plate:r.plate,driver:r.driver,list:[]};p.list.push(r)});
-    var pl=Object.keys(per).map(function(k){var p=per[k];p.trips=p.list.length;p.tons=p.list.reduce(function(a,r){return a+W(r,'out')},0);p.c=p.list.filter(function(r){return r.product==='cement'}).length;p.k=p.list.filter(function(r){return r.product==='ceramic'}).length;p.o=p.trips-p.c-p.k;return p}).sort(function(a,b){return b.trips-a.trips});
-    var mx=pl.reduce(function(a,p){return Math.max(a,p.c,p.k,p.o)},1);
-    /* totals by product */
-    var aIn=tally(S.receipts,'in'),aOut=tally(S.dispatches,'out');
-    function cell(x){x=x||{trips:0,tons:0};return '<b>'+x.trips+'</b> เที่ยว · '+nf(x.tons)+' ตัน'}
-    $('#vbody').innerHTML=h;
+    var PR=[['cement','ปูนซีเมนต์ถุง','cement'],['ceramic','เซรามิก','ceramic']];
+    function tot(list,dir,test){var x={trips:0,tons:0};list.forEach(function(r){if(test(r)){x.trips++;x.tons+=W(r,dir)}});return x}
+    function box(title,list,dir){
+      var rows='',all={trips:0,tons:0};
+      PR.forEach(function(p){var x=tot(list,dir,function(r){return r.product===p[0]});all.trips+=x.trips;all.tons+=x.tons;
+        rows+='<div class="dbrow"><span class="chip '+p[2]+'">'+esc(p[1])+'</span><span class="dbn"><b>'+nf(x.trips)+'</b> เที่ยว</span><span class="dbn"><b>'+nf(x.tons)+'</b> ตัน</span></div>'});
+      var o=tot(list,dir,isOther);if(o.trips){all.trips+=o.trips;all.tons+=o.tons;rows+='<div class="dbrow"><span class="chip">สินค้าอื่นๆ</span><span class="dbn"><b>'+nf(o.trips)+'</b> เที่ยว</span><span class="dbn"><b>'+nf(o.tons)+'</b> ตัน</span></div>'}
+      rows+='<div class="dbrow dbtot"><span>รวม</span><span class="dbn"><b>'+nf(all.trips)+'</b> เที่ยว</span><span class="dbn"><b>'+nf(all.tons)+'</b> ตัน</span></div>';
+      return '<div class="panel pad dbbox"><h3>'+esc(title)+'</h3><p class="muted small" style="margin:0 0 8px">'+esc(plab)+'</p>'+rows+'</div>'}
+    $('#kbody').innerHTML='<div class="dbtop">'+box('รับสินค้าเข้าคลัง',rin,'in')+box('จ่ายสินค้าออกจากคลัง',rout,'out')+'</div>';
+    /* bottom: dispatches by joint truck and by other carriers */
+    var per={},oth=[];rout.forEach(function(r){if(r.otherCarrier||!r.truckId){oth.push(r);return}var p=per[r.truckId]=per[r.truckId]||{plate:r.plate,driver:r.driver,list:[]};p.list.push(r)});
+    function cols(list){var c=tot(list,'out',function(r){return r.product==='cement'}),k=tot(list,'out',function(r){return r.product==='ceramic'}),o=tot(list,'out',isOther);return {c:c,k:k,o:o,t:{trips:c.trips+k.trips+o.trips,tons:c.tons+k.tons+o.tons}}}
+    var hasO=rout.some(isOther);
+    function tr(label,sub,list,cls){var x=cols(list);return '<tr'+(cls?' class="'+cls+'"':'')+'><td><b>'+esc(label)+'</b>'+(sub?'<span class="sub">'+esc(sub)+'</span>':'')+'</td><td class="num">'+nf(x.c.trips)+'</td><td class="num">'+nf(x.c.tons)+'</td><td class="num">'+nf(x.k.trips)+'</td><td class="num">'+nf(x.k.tons)+'</td>'+(hasO?'<td class="num">'+nf(x.o.trips)+'</td><td class="num">'+nf(x.o.tons)+'</td>':'')+'<td class="num"><b>'+nf(x.t.trips)+'</b></td><td class="num"><b>'+nf(x.t.tons)+'</b></td></tr>'}
+    var pl=Object.keys(per).map(function(k){return per[k]}).sort(function(a,b){return b.list.length-a.list.length});
+    var body='';pl.forEach(function(p){body+=tr(p.plate||'–',p.driver||'',p.list)});
+    body+=tr('รถขนส่งอื่นๆ','ไม่ผ่านรถร่วม',oth,'dbother');
+    var foot=tr('รวมทั้งหมด','',rout,'dbtot');
+    var th='<th rowspan="2">รถ</th><th colspan="2" class="num">ปูนซีเมนต์ถุง</th><th colspan="2" class="num">เซรามิก</th>'+(hasO?'<th colspan="2" class="num">สินค้าอื่นๆ</th>':'')+'<th colspan="2" class="num">รวม</th>';
+    var th2=(hasO?'<th class="num">เที่ยว</th><th class="num">ตัน</th>':'')+'';
+    var sub='<tr>'+['c','k'].concat(hasO?['o']:[]).concat(['t']).map(function(){return '<th class="num">เที่ยว</th><th class="num">ตัน</th>'}).join('')+'</tr>';
+    $('#vbody').innerHTML='<div class="panel dbbottom"><header><h3>จ่ายสินค้าออกจากคลัง แยกตามรถร่วมและรถขนส่งอื่นๆ</h3><span class="muted small">'+esc(plab)+'</span></header><div class="tablewrap"><table><thead><tr>'+th+'</tr>'+sub+'</thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div></div>';
   }
-  return {update:update,change:function(t){if(t.id==='sm'){F.sm=t.value;update()}else if(t.id==='sy'){F.sy=t.value;update()}else if(t.id==='sp'){F.sp=t.value;update()}else if(t.id==='su'){F.su=t.value;update()}}};
+  return {update:update,change:function(t){if(t.id==='sm'){F.sm=t.value;update()}else if(t.id==='sy'){F.sy=t.value;update()}else if(t.id==='sp'){F.sp=t.value;update()}}};
 }
 
 /* ---------- stock (inventory): linked to receipts and dispatches, no receiving or dispatching here ---------- */
@@ -3154,7 +3182,18 @@ function vSetCustomers(h){return vSetList(h,'customers','ตั้งค่า�
     upd(i);
   }
   var pend=false;
-  function pass(){pend=false;[].forEach.call(document.querySelectorAll('input[type=date]'),decorate)}
+  /* in table cells, a date (02/01/70) or a time (14.15 น.) never breaks across lines */
+  var NBRE=/\d{1,2}\/\d{1,2}\/\d{2,4}|\d{1,2}[.:]\d{2} น\./g;
+  function nbCell(cell){
+    var walker=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT,null,false),list=[],n;
+    while((n=walker.nextNode())){if(n.parentNode.classList&&n.parentNode.classList.contains('nb'))continue;NBRE.lastIndex=0;if(NBRE.test(n.nodeValue))list.push(n)}
+    list.forEach(function(t){
+      var txt=t.nodeValue,frag=document.createDocumentFragment(),last=0,m;NBRE.lastIndex=0;
+      while((m=NBRE.exec(txt))){if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));var sp=document.createElement('span');sp.className='nb';sp.style.whiteSpace='nowrap';sp.textContent=m[0];frag.appendChild(sp);last=m.index+m[0].length}
+      if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));
+      t.parentNode.replaceChild(frag,t)});
+  }
+  function pass(){pend=false;[].forEach.call(document.querySelectorAll('input[type=date]'),decorate);[].forEach.call(document.querySelectorAll('.tablewrap td'),nbCell)}
   function sched(){if(pend)return;pend=true;requestAnimationFrame(pass)}
   function sync(){[].forEach.call(document.querySelectorAll('.dwrap > input[type=date]'),function(i){if(i._dv!==i.value||!!(i.disabled||i.readOnly)!==i.parentNode.classList.contains('dis'))upd(i)})}
   function start(){new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});sched();setInterval(sync,250)}
