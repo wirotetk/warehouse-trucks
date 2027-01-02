@@ -981,7 +981,12 @@ var C={
   rem:{h:'หมายเหตุ',cls:'wrapc',f:function(r){return esc(r.remark||'')}},
   cs:{h:'เลขที่ CRS',f:function(r){return r.csDoc?csNo(r.csDoc)+'<span class="sub nw">'+esc(r.csByName||'')+' · '+fmtDT(r.csDate,r.csTime)+'</span>':'<span class="muted">–</span>'}},
   rec:{h:'ผู้บันทึก',f:function(r){return esc(r.recordedByName||'–')}},
-  sys:{h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)+editLogHtml(r)}}};
+  sys:{h:'วันที่ในระบบ',cls:'small',f:function(r){return fmtTs(r.recordedAt)+editLogHtml(r)}},
+  que:{h:'รับงานผ่านคิว',f:function(r){var q=queueOf(r);if(!q)return '<span class="muted">ไม่ผ่านคิว</span>';
+    return '<span class="chip ok">ผ่านคิว</span><span class="sub nw">ลงคิว '+esc(fmtTs(q.queuedAt))+'</span><span class="sub nw">รองาน '+esc(qDur(q.queuedAt,q.doneAt))+'</span>'}}};
+/* the Udon Thani queue row that was closed by this dispatch (the database stamps dispatchId + doneAt when the dispatch is saved) */
+function queueOf(r){if(!r||r.otherCarrier)return null;var l=S.truckQueue||[];for(var i=0;i<l.length;i++)if(l[i].dispatchId===r.id&&l[i].status==='done'&&l[i].queuedAt)return l[i];return null}
+function qDur(a,b){var m=Math.max(0,Math.round((new Date(b)-new Date(a))/60000));if(!isFinite(m))return '–';return m<60?nf(m)+' นาที':nf(Math.floor(m/60))+' ชม. '+(m%60?nf(m%60)+' นาที':'')}
 function retDate(r){return isoLocalDate(r.docReturnedAt||r.docReceivedAt)||r.docReceivedDate||''}
 function retKey(r){return r.docReturnedAt||r.docReceivedAt||r.docReceivedDate||''}
 function ascDisp(l){return l.slice().sort(function(x,y){return (x.date||'').localeCompare(y.date||'')||(x.time||'').localeCompare(y.time||'')||(x.recordedAt||'').localeCompare(y.recordedAt||'')})}
@@ -1144,7 +1149,7 @@ function vDispatch(host){
   var cols=[C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.load,C.rem,
     {h:'สถานะเอกสาร',f:function(r){if(r.otherCarrier)return docStat(r);var top=r.csDoc?'<div>'+csNo(r.csDoc)+'</div><span class="sub nw">'+esc(r.csByName||'')+' · '+fmtDT(r.csDate,r.csTime)+'</span>':'<div><span class="chip bad">ยังไม่มีเลข CRS</span></div>';
       return top+'<div style="margin-top:4px">'+(isRet(r)?retChip(r):'<span class="chip warn">รอรับคืนเอกสาร</span>')+'</div>'}},
-    C.sys,
+    C.sys,C.que,
     {h:'',cls:'actions',f:function(r){var a='';
       if(!isRet(r)&&r.csDoc&&P.ret(user))a+='<button class="btn sm" data-act="ret1" data-id="'+r.id+'">รับคืนเอกสาร</button>';
       if(P.editDisp(user,r))a+='<button class="btn sm" data-act="edit" data-id="'+r.id+'">แก้ไข</button>';
@@ -1152,6 +1157,7 @@ function vDispatch(host){
   var cols2=[{h:'วันที่รับคืนเอกสาร',f:function(r){return fmtDate(retDate(r))+'<span class="sub nw">'+esc(retWhen(r))+' · '+esc(retBy(r))+'</span>'}},
     C.dateRec,C.docs,C.truck,C.prod,C.route,C.w,C.rate,C.fr,C.load,C.rem,
     {h:'สถานะเอกสาร',f:function(r){return (r.csDoc?'<div>'+csNo(r.csDoc)+'</div>':'')+'<div style="margin-top:4px">'+retChip(r)+'</div>'}},
+    C.que,
     {h:'',cls:'actions',f:function(r){return user.role==='admin'?'<button class="btn sm" data-act="unret" data-id="'+r.id+'">ยกเลิกรับคืน</button>':''}}];
   function queueHtml(){
     var w=qWait(),canQ=P.add(user);
@@ -3372,6 +3378,17 @@ function drvListHtml(tid,product){
   if(!n)h+='<p class="muted drv-empty">ไม่มีเที่ยวงานในเดือนนี้</p>';
   rows.slice().reverse().forEach(function(r,k){h+=drvCard(r,n-k,keep)});
   return h+'</div><button type="button" class="drv-back" data-act="drvBack">‹ กลับ</button></section>'}
+/* single-button pop-up for the truck screen */
+function drvAlert(title,msg,detail){
+  var old=$('.drvalert');if(old)old.remove();
+  var m=document.createElement('div');m.className='scrim drvalert';m.style.zIndex='70';
+  m.innerHTML='<div class="modal" role="alertdialog" aria-modal="true" style="width:min(420px,100%)"><header><h2>'+esc(title)+'</h2></header><div class="mbody"><p class="full" style="margin:0;font-size:1.1rem;line-height:1.5;font-weight:600">'+esc(msg)+'</p>'+(detail?'<p class="full muted" style="margin:8px 0 0;line-height:1.5">'+esc(detail)+'</p>':'')+'</div><footer><button type="button" class="btn primary" data-dalert>ตกลง</button></footer></div>';
+  document.body.appendChild(m);
+  function close(){m.remove()}
+  $('[data-dalert]',m).addEventListener('click',close);
+  m.addEventListener('mousedown',function(e){if(e.target===m)close()});
+  var b=$('[data-dalert]',m);if(b)b.focus();
+}
 function drvActions(host,getTid,preview,rerender){
   return function(a,t){
     if(a==='drvList'){F.drvList=t.dataset.p;F.drvNote='';rerender();window.scrollTo(0,0);return}
@@ -3385,9 +3402,21 @@ function drvActions(host,getTid,preview,rerender){
       if(qWait().some(function(q){return q.truckId===tq})){F.drvQArm=null;F.drvQNote='คุณอยู่ในคิวแล้ว';rerender();return}
       t.disabled=true;t.textContent='กำลังบันทึก…';
       geoNow(6000).then(function(g){
+        var w=whCfg();
+        if(w.ok){
+          if(!g)return {blocked:'noloc',w:w};
+          var kq=distKm(w.lat,w.lng,g.lat,g.lng);
+          if(kq*1000>w.radiusM)return {blocked:'far',w:w,km:kq};
+        }
         var o={truckId:tq};if(g){o.lat=g.lat;o.lng=g.lng;o.acc=g.acc}
         return db.collection('truckQueue').add(o);
-      }).then(function(){F.drvQArm=null;F.drvQNote='ลงคิวเรียบร้อย';rerender()})
+      }).then(function(res){
+        if(res&&res.blocked){
+          F.drvQArm=null;F.drvQNote='';rerender();
+          if(res.blocked==='far'){var dm=res.km*1000;drvAlert('ไม่สามารถลงคิวได้','ไม่สามารถลงคิวรับงานได้ รัศมีเกิน '+nf(res.w.radiusM)+' เมตร','ขณะนี้คุณอยู่ห่างคลัง '+(dm<1000?nf(Math.round(dm))+' เมตร':nf(res.km)+' กม.'))}
+          else drvAlert('ไม่สามารถลงคิวได้','ไม่สามารถลงคิวรับงานได้ เพราะไม่พบตำแหน่งของคุณ','กรุณาเปิดการระบุตำแหน่งของโทรศัพท์และอนุญาตให้เว็บนี้ใช้ตำแหน่ง แล้วลองใหม่ที่คลัง (ต้องอยู่ในรัศมี '+nf(res.w.radiusM)+' เมตร)');
+          return}
+        F.drvQArm=null;F.drvQNote='ลงคิวเรียบร้อย';rerender()})
         .catch(function(){F.drvQArm=null;F.drvQNote='ลงคิวไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';rerender()});
       return}
     if(a==='drvQCancel'){
